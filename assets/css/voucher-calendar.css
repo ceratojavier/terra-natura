@@ -72,6 +72,7 @@ body.is-voucher .vc-week-offers{gap:1px}
 body.is-voucher .vc-oferta-row{gap:0}
 body.is-voucher .vc-oferta-banda{position:relative;z-index:1;width:100%;min-height:15px;height:15px;padding:1px 4px;border-radius:4px;font-size:.59rem;line-height:1;white-space:nowrap;overflow:visible;overflow-wrap:normal}
 body.is-voucher .vc-oferta-banda strong{display:block;overflow:visible;white-space:nowrap;font-weight:750}
+body.is-voucher .vc-oferta-banda .vc-band-label--mobile{display:none}
 body.is-voucher .vc-oferta-banda--baja_5x3{border-color:#b9d8c0;background:#e8f3e9;color:#285638}
 body.is-voucher .vc-oferta-banda--baja_3x2{border-color:#bdd3e1;background:#eaf2f7;color:#35576d}
 body.is-voucher .vc-oferta-banda--baja_2noches{border-color:#dfd1ac;background:#f8f3e6;color:#685a35}
@@ -86,3 +87,4 @@ body.is-voucher .vc-propuesta__opcion{display:grid;gap:7px;padding:12px;border:1
 body.is-voucher .vc-propuesta__opcion h4{margin:0;color:#214b32;font-size:1rem}
 body.is-voucher .vc-propuesta__nota{display:none}
 @media(max-height:650px){body.is-voucher .vc-oferta-banda{font-size:.55rem}body.is-voucher .vc-dia{min-height:19px}}
+@media(max-width:560px){body.is-voucher .vc-oferta-banda .vc-band-label--desktop{display:none}body.is-voucher .vc-oferta-banda .vc-band-label--mobile{display:block}}

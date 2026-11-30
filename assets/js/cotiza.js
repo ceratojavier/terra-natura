@@ -407,6 +407,14 @@
       return totals.length ? Math.min(...totals) : null;
     };
     const compactPrice = (amount) => "$" + Math.round(Number(amount) / 1000) + "k";
+    const mobileOfertaTexto = (offer, total) => {
+      const price = total == null ? "" : " · " + compactPrice(total);
+      if (offer.tipo === "baja_5x3") return "5n · 3x2" + price + (total == null ? "" : " · " + compactPrice(Math.round(total / Number(offer.noches || 1))) + "/n");
+      if (offer.tipo === "baja_3x2") return "3n · pagás 2" + price;
+      if (offer.tipo === "baja_2noches") return "2n · 2da 50%" + price;
+      if (offer.tipo === "finde_largo") return "XL · -15%" + price;
+      return ofertaTexto(offer) + price;
+    };
     semanas.forEach(function (week) {
       const section = document.createElement("section"); section.className = "vc-semana"; section.setAttribute("role", "rowgroup");
       const days = document.createElement("div"); days.className = "vc-week-days"; days.setAttribute("role", "row");
@@ -443,12 +451,14 @@
         if (offerEnd > weekEnd) band.classList.add("continua-despues");
         const lowestTotal = lowestPrice(offer);
         if (offerStart >= weekStart) {
-          const bandLabel = document.createElement("strong");
+          const bandLabel = document.createElement("strong"); bandLabel.className = "vc-band-label--desktop";
           const priceLabel = lowestTotal != null
             ? " · " + compactPrice(lowestTotal) + " total · " + compactPrice(Math.round(lowestTotal / Number(offer.noches || 1))) + "/noche"
             : "";
           bandLabel.textContent = ofertaTexto(offer) + priceLabel;
-          band.appendChild(bandLabel);
+          const mobileLabel = document.createElement("strong"); mobileLabel.className = "vc-band-label--mobile";
+          mobileLabel.textContent = mobileOfertaTexto(offer, lowestTotal);
+          band.append(bandLabel, mobileLabel);
         }
         track.appendChild(band);
         row.appendChild(track);
