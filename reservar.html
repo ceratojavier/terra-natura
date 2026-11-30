@@ -15,8 +15,9 @@
   <script defer src="./assets/js/site-nav.js"></script>
   <link rel="stylesheet" href="./assets/css/site-cotiza.css?v=20261114-checkout" />
   <link rel="stylesheet" href="./assets/css/checkout-reserva.css?v=20261114-v1" />
+  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-v1" />
   <script defer src="./assets/js/tn-atribucion.js?v=20261105"></script>
-  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-demo2"></script>
+  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar1"></script>
   <script defer src="./assets/js/utm.js?v=20261026"></script>
   <script defer src="./assets/js/reputacion.js?v=20261027"></script>
   <link rel="stylesheet" href="assets/css/site-modern.css?v=20261109-cotizacion-fondo" />
@@ -54,10 +55,33 @@
         <input type="hidden" id="reserva-nombre" value="" />
         <input type="hidden" id="reserva-email" value="" />
         <input type="hidden" id="reserva-telefono" value="" />
-        <label>1. ¿Qué día llegan?
+        <section id="voucher-calendario" class="voucher-calendar" hidden aria-label="Elegir fechas y ver promociones del voucher">
+          <p class="vc-intro">Elegí primero el día de ingreso. Después marcá la salida: el calendario te muestra qué beneficio corresponde a esas fechas.</p>
+          <div class="vc-selection">
+            <button id="vc-elegir-ingreso" type="button" class="vc-date-choice is-active" aria-pressed="true"><span>Ingreso</span><strong>Elegí el día de llegada</strong></button>
+            <button id="vc-elegir-salida" type="button" class="vc-date-choice" aria-pressed="false"><span>Salida</span><strong>Elegí el día de salida</strong></button>
+          </div>
+          <p id="vc-promo-resumen" class="vc-promo-resumen" role="status" aria-live="polite">Elegí una fecha de ingreso para ver los días con promociones.</p>
+          <div class="vc-calendario">
+            <div class="vc-cal-nav">
+              <button id="vc-mes-anterior" type="button" aria-label="Mes anterior">‹</button>
+              <h3 id="vc-mes-titulo" aria-live="polite"></h3>
+              <button id="vc-mes-siguiente" type="button" aria-label="Mes siguiente">›</button>
+            </div>
+            <div class="vc-dias-semana" aria-hidden="true"><span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sa</span></div>
+            <div id="vc-dias" class="vc-dias" role="grid" aria-label="Días del mes"></div>
+          </div>
+          <div class="vc-leyenda" aria-label="Promociones del voucher">
+            <p><i class="vc-color vc-color--5x3"></i><span><b>Domingo a viernes:</b> 5 noches, pagás 3.</span></p>
+            <p><i class="vc-color vc-color--finde"></i><span><b>Finde común en temporada baja:</b> 2 noches, la segunda al 50 %; o 3 noches, pagás 2.</span></p>
+            <p><i class="vc-color vc-color--largo"></i><span><b>Finde largo o feriado:</b> se aplica el descuento del voucher.</span></p>
+          </div>
+          <p class="vc-ayuda">Los colores te orientan. Al elegir ingreso y salida, te indicamos cuál aplica exactamente a tu estadía.</p>
+        </section>
+        <label class="booking-date-field">1. ¿Qué día llegan?
           <input id="reserva-in" type="date" required />
         </label>
-        <label>¿Qué día se van?
+        <label class="booking-date-field">¿Qué día se van?
           <input id="reserva-out" type="date" required />
         </label>
         <label>2. ¿Cuántos adultos viajan?

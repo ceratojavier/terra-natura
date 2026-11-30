@@ -39,6 +39,14 @@
   const voucherTitle = document.getElementById("reserva-titulo");
   const voucherIntro = document.getElementById("reserva-intro");
   const voucherSimulationNotice = document.getElementById("voucher-simulacion-aviso");
+  const voucherCalendar = document.getElementById("voucher-calendario");
+  const vcDays = document.getElementById("vc-dias");
+  const vcMonthTitle = document.getElementById("vc-mes-titulo");
+  const vcPrev = document.getElementById("vc-mes-anterior");
+  const vcNext = document.getElementById("vc-mes-siguiente");
+  const vcSummary = document.getElementById("vc-promo-resumen");
+  const vcEntryButton = document.getElementById("vc-elegir-ingreso");
+  const vcExitButton = document.getElementById("vc-elegir-salida");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -63,6 +71,11 @@
   let lastContext = null;
   let formularioReservaAbierto = false;
   let reservaWebCreada = false;
+  let voucherInfo = null;
+  let vcMode = "entrada";
+  let vcMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let vcRequestId = 0;
+  let vcCalendarData = {};
 
   function registrarAbandonoReserva() {
     if (!formularioReservaAbierto || reservaWebCreada) return;
@@ -305,6 +318,141 @@
     if (checkOutParam) outEl.value = checkOutParam.slice(0, 10);
     if (!inEl.value) inEl.value = ymd(new Date());
     if (!outEl.value) outEl.value = ymd(addDays(parseYmd(inEl.value), 1));
+  }
+
+  const vcPromoNames = {
+    baja_5x3: "Domingo a viernes: 5 noches, pagás 3.",
+    baja_3x2: "Finde común: 3 noches, pagás 2.",
+    baja_2noches: "Finde común: la segunda noche tiene 50 % de descuento.",
+    finde_largo: "Finde largo o feriado: " + (Number(voucherInfo?.descuento_pct) || 15) + "% de descuento del voucher.",
+    no_aplica: "Para esas fechas no aplica una promoción especial del voucher; podés consultar y reservar igualmente.",
+  };
+
+  function vcDateLabel(value) {
+    if (!value) return "Elegí una fecha";
+    return fmtFechaAr(value);
+  }
+
+  function vcSyncButtons() {
+    if (!vcEntryButton || !vcExitButton) return;
+    const activeIn = vcMode === "entrada";
+    vcEntryButton.classList.toggle("is-active", activeIn);
+    vcExitButton.classList.toggle("is-active", !activeIn);
+    vcEntryButton.setAttribute("aria-pressed", String(activeIn));
+    vcExitButton.setAttribute("aria-pressed", String(!activeIn));
+    vcEntryButton.querySelector("strong").textContent = vcDateLabel(checkIn?.value);
+    vcExitButton.querySelector("strong").textContent = vcDateLabel(checkOut?.value);
+  }
+
+  function vcSummarySet(text, type) {
+    if (!vcSummary) return;
+    vcSummary.textContent = text;
+    vcSummary.className = "vc-promo-resumen" + (type === "baja_5x3" ? " is-promo-5x3" : ["baja_2noches", "baja_3x2"].includes(type) ? " is-promo-finde" : type === "finde_largo" ? " is-promo-largo" : type === "no_aplica" ? " is-sin-promo" : "");
+  }
+
+  function vcSummaryForSelection() {
+    if (!checkIn?.value) {
+      vcSummarySet("Elegí el ingreso para ver los días que tienen promociones disponibles.");
+      return;
+    }
+    if (!checkOut?.value || vcMode === "salida") {
+      vcSummarySet("Ingreso " + fmtFechaAr(checkIn.value) + ": ahora elegí la salida. Los días de color tienen un beneficio posible.");
+      return;
+    }
+    const tipo = vcCalendarData[checkOut.value]?.tipo || "";
+    if (tipo && vcPromoNames[tipo]) {
+      const pct = Number(voucherInfo?.descuento_pct) || 15;
+      const label = tipo === "finde_largo" ? "Finde largo o feriado: " + pct + "% de descuento del voucher." : vcPromoNames[tipo];
+      vcSummarySet(label + " Fechas: " + fmtFechaAr(checkIn.value) + " al " + fmtFechaAr(checkOut.value) + ".", tipo);
+    } else {
+      vcSummarySet("No pudimos consultar la promoción para estas fechas. Podés seguir con la cotización y allí se confirmará el beneficio.");
+    }
+  }
+
+  async function vcLoadCalendar() {
+    if (!voucherCalendar || !vcDays) return;
+    const requestId = ++vcRequestId;
+    const first = new Date(vcMonth.getFullYear(), vcMonth.getMonth(), 1);
+    const gridStart = new Date(first);
+    gridStart.setDate(1 - first.getDay());
+    const entry = checkIn?.value || "";
+    const url = "/api/public/guia-voucher/calendario?desde=" + ymd(gridStart) + "&dias=42" + (entry ? "&entrada=" + encodeURIComponent(entry) : "");
+    if (vcMonthTitle) vcMonthTitle.textContent = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(vcMonth);
+    try {
+      const data = await apiFetch(url);
+      if (requestId !== vcRequestId) return;
+      vcCalendarData = data.dias || {};
+      vcRenderDays(gridStart, entry);
+      vcSummaryForSelection();
+    } catch (_) {
+      if (requestId !== vcRequestId) return;
+      vcCalendarData = {};
+      vcRenderDays(gridStart, entry);
+      vcSummarySet("No pudimos cargar las promociones ahora. Podés elegir fechas y la cotización confirmará el beneficio.");
+    }
+  }
+
+  function vcRenderDays(gridStart, entry) {
+    if (!vcDays) return;
+    vcDays.replaceChildren();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 42; i++) {
+      const day = new Date(gridStart); day.setDate(gridStart.getDate() + i);
+      const iso = ymd(day);
+      const info = vcCalendarData[iso] || { tipo: "", promos: [] };
+      const promos = info.promos || (info.tipo ? [info.tipo] : []);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "vc-dia";
+      button.setAttribute("role", "gridcell");
+      button.textContent = String(day.getDate());
+      if (day.getMonth() !== vcMonth.getMonth()) button.classList.add("is-otro-mes");
+      if (promos.includes("baja_5x3")) button.classList.add("is-promo-5x3");
+      else if (promos.includes("baja_findes") || promos.includes("baja_2noches") || promos.includes("baja_3x2")) button.classList.add("is-promo-finde");
+      else if (promos.includes("finde_largo")) button.classList.add("is-promo-largo");
+      if (checkIn?.value === iso || checkOut?.value === iso) button.classList.add("is-seleccionado", checkIn.value === iso ? "is-entrada" : "is-salida");
+      if (entry && checkIn?.value && day > parseYmd(checkIn.value) && day < (checkOut?.value ? parseYmd(checkOut.value) : new Date(0))) button.classList.add("is-en-rango");
+      const promoText = promos.map((p) => p === "baja_findes" ? "Finde común: posible 2 noches al 50 % o 3x2" : vcPromoNames[p] || p).join("; ");
+      button.setAttribute("aria-label", fmtFechaAr(iso) + (promoText ? ". " + promoText : ". Sin marca de promoción"));
+      button.title = promoText || "Sin marca de promoción";
+      button.disabled = day < today || (vcMode === "salida" && (!entry || day <= parseYmd(entry)));
+      if (promos.length) {
+        const marks = document.createElement("span"); marks.className = "vc-marcas"; marks.setAttribute("aria-hidden", "true");
+        promos.slice(0, 3).forEach((p) => { const dot = document.createElement("i"); dot.className = "vc-marca vc-marca--" + (["baja_findes", "baja_2noches", "baja_3x2"].includes(p) ? "finde" : p === "baja_5x3" ? "5x3" : "largo"); marks.appendChild(dot); });
+        button.appendChild(marks);
+      }
+      button.addEventListener("click", function () { vcPickDate(iso); });
+      vcDays.appendChild(button);
+    }
+    if (vcPrev) vcPrev.disabled = vcMonth.getFullYear() === today.getFullYear() && vcMonth.getMonth() <= today.getMonth();
+  }
+
+  function vcPickDate(iso) {
+    if (vcMode === "entrada") {
+      checkIn.value = iso;
+      checkOut.value = "";
+      checkOut.min = ymd(addDays(parseYmd(iso), 1));
+      vcMode = "salida";
+    } else {
+      if (!checkIn.value || iso <= checkIn.value) return;
+      checkOut.value = iso;
+    }
+    vcSyncButtons();
+    void vcLoadCalendar();
+  }
+
+  function vcInit() {
+    if (!codigoParam || !voucherCalendar || !form || !checkIn || !checkOut) return;
+    checkIn.required = false; checkOut.required = false;
+    if (!checkInParam) checkIn.value = "";
+    if (!checkOutParam) checkOut.value = "";
+    vcMode = checkInParam ? "salida" : "entrada";
+    vcSyncButtons();
+    vcEntryButton?.addEventListener("click", function () { vcMode = "entrada"; vcSyncButtons(); void vcLoadCalendar(); });
+    vcExitButton?.addEventListener("click", function () { vcMode = "salida"; vcSyncButtons(); void vcLoadCalendar(); });
+    vcPrev?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() - 1, 1); void vcLoadCalendar(); });
+    vcNext?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 1); void vcLoadCalendar(); });
+    vcLoadCalendar();
   }
 
   async function cargarConfig() {
@@ -814,6 +962,15 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (codigoParam && (!checkIn.value || !checkOut.value || checkOut.value <= checkIn.value)) {
+        if (resultado) {
+          resultado.hidden = false;
+          resultado.className = "result err";
+          resultado.textContent = "Elegí primero el ingreso y después la salida en el calendario para ver tu beneficio y los precios.";
+        }
+        voucherCalendar?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (simularVoucher) {
         if (resultado) {
           resultado.hidden = false;
@@ -851,8 +1008,10 @@
       voucherContinue.addEventListener("click", function () {
         voucherDialog.hidden = true;
         document.body.style.overflow = "";
+        if (voucherCalendar) voucherCalendar.hidden = false;
+        vcInit();
         form?.scrollIntoView({ behavior: "smooth", block: "start" });
-        window.setTimeout(function () { checkIn?.focus({ preventScroll: true }); }, 350);
+        window.setTimeout(function () { vcEntryButton?.focus({ preventScroll: true }); }, 350);
       }, { once: true });
     }
     try {
@@ -877,6 +1036,7 @@
       } else {
         info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
       }
+      voucherInfo = info;
       const vence = info.vence_en ? fmtFechaAr(info.vence_en) : "Consultar vigencia";
       const beneficiario = String(info.beneficiario || "").trim();
       const beneficio = info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "La promoción vigente para las fechas elegidas.");
