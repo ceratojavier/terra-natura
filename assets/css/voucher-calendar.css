@@ -47,3 +47,37 @@
 .vc-propuesta__precio strong{color:#26352b}
 .vc-propuesta__precio span{color:#165d37;font-weight:800;text-align:right}
 @media(max-width:560px){.vc-propuesta-dialog{width:calc(100vw - 20px);max-height:88dvh;border-radius:15px}.vc-propuesta__encabezado,.vc-propuesta__contenido{padding:14px}.vc-propuesta__precio{align-items:flex-start;flex-direction:column;gap:4px}.vc-propuesta__precio span{text-align:left}}
+/* Vista voucher compacta: el mes entero queda visible sin bajar la página. */
+body.is-voucher .site-header{display:none}
+body.is-voucher main.section{padding:6px 0 0}
+body.is-voucher main.section>.wrap{width:calc(100% - 12px)}
+body.is-voucher #reserva-titulo,body.is-voucher #reserva-intro,body.is-voucher #voucher-regalo,body.is-voucher .vc-invita-amigo{display:none!important}
+body.is-voucher #form-reserva{display:block;margin:0}
+body.is-voucher .voucher-calendar{padding:4px;border:0;background:transparent}
+body.is-voucher .vc-calendario{padding:4px;border-radius:10px}
+body.is-voucher .vc-cal-nav{grid-template-columns:34px 1fr 34px;gap:4px;margin-bottom:2px}
+body.is-voucher .vc-cal-nav button{height:30px;border-radius:8px;font-size:1.15rem}
+body.is-voucher .vc-cal-nav h3{font-size:.9rem}
+body.is-voucher .vc-dias-semana,body.is-voucher .vc-week-days,body.is-voucher .vc-oferta-track{gap:2px}
+body.is-voucher .vc-dias-semana{padding:2px 0;font-size:.62rem}
+body.is-voucher .vc-semanas{gap:1px;padding:0}
+body.is-voucher .vc-semana{gap:2px;padding:1px 0 2px}
+body.is-voucher .vc-dia{min-height:21px;border-radius:5px;font-size:.68rem}
+body.is-voucher .vc-week-offers{gap:1px}
+body.is-voucher .vc-oferta-row{gap:0}
+body.is-voucher .vc-oferta-banda{position:relative;z-index:1;width:100%;min-height:15px;height:15px;padding:1px 4px;border-radius:4px;font-size:.59rem;line-height:1;white-space:nowrap;overflow:visible;overflow-wrap:normal}
+body.is-voucher .vc-oferta-banda strong{display:block;overflow:visible;white-space:nowrap;font-weight:750}
+body.is-voucher .vc-oferta-banda--baja_5x3{border-color:#b9d8c0;background:#e8f3e9;color:#285638}
+body.is-voucher .vc-oferta-banda--baja_3x2{border-color:#bdd3e1;background:#eaf2f7;color:#35576d}
+body.is-voucher .vc-oferta-banda--baja_2noches{border-color:#dfd1ac;background:#f8f3e6;color:#685a35}
+body.is-voucher .vc-oferta-banda--finde_largo{border-color:#c9c5df;background:#efedf7;color:#4b4772}
+body.is-voucher .vc-oferta-banda--continuacion{color:transparent}
+body.is-voucher .vc-oferta-banda--baja_5x3.vc-oferta-banda--continuacion{background:#e8f3e9}
+body.is-voucher .vc-oferta-banda--baja_3x2.vc-oferta-banda--continuacion{background:#eaf2f7}
+body.is-voucher .vc-oferta-banda--baja_2noches.vc-oferta-banda--continuacion{background:#f8f3e6}
+body.is-voucher .vc-oferta-banda--finde_largo.vc-oferta-banda--continuacion{background:#efedf7}
+body.is-voucher .vc-oferta-banda:hover,body.is-voucher .vc-oferta-banda:focus-visible{filter:brightness(.96);outline:1px solid currentColor;outline-offset:0}
+body.is-voucher .vc-propuesta__opcion{display:grid;gap:7px;padding:12px;border:1px solid #e2eae1;border-radius:12px;background:#fff}
+body.is-voucher .vc-propuesta__opcion h4{margin:0;color:#214b32;font-size:1rem}
+body.is-voucher .vc-propuesta__nota{display:none}
+@media(max-height:650px){body.is-voucher .vc-oferta-banda{font-size:.55rem}body.is-voucher .vc-dia{min-height:19px}}

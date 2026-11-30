@@ -336,28 +336,32 @@
   function vcOpenProposal(offer) {
     if (!vcProposalDialog || !vcProposalContent) return;
     const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
+    const proposals = offer.propuestas || [offer];
     vcProposalTitle.textContent = offer.titulo || "Tu propuesta";
     vcProposalContent.replaceChildren();
-    const dates = document.createElement("p"); dates.className = "vc-propuesta__fechas";
-    dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · te vas " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
-    const rates = document.createElement("div"); rates.className = "vc-propuesta__precios";
-    (offer.opciones || []).forEach(function (option) {
-      const line = document.createElement("div"); line.className = "vc-propuesta__precio";
-      const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
-      const price = document.createElement("span"); price.textContent = option.disponible && option.total != null ? "Total final " + fmt(option.total) : "Sin lugar disponible";
-      line.append(name, price); rates.appendChild(line);
+    proposals.forEach(function (proposal) {
+      const card = document.createElement("section"); card.className = "vc-propuesta__opcion";
+      const title = document.createElement("h4"); title.textContent = proposal.titulo || "Promoción";
+      const dates = document.createElement("p"); dates.className = "vc-propuesta__fechas";
+      dates.textContent = "Entrás " + fmtFechaAr(proposal.entrada) + " · te vas " + fmtFechaAr(proposal.salida) + " · " + proposal.noches + (proposal.noches === 1 ? " noche" : " noches");
+      const rates = document.createElement("div"); rates.className = "vc-propuesta__precios";
+      (proposal.opciones || []).forEach(function (option) {
+        const line = document.createElement("div"); line.className = "vc-propuesta__precio";
+        const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
+        const price = document.createElement("span"); price.textContent = option.disponible && option.total != null ? "Total final " + fmt(option.total) : "Sin lugar disponible";
+        line.append(name, price); rates.appendChild(line);
+      });
+      const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
+      choose.addEventListener("click", function () {
+        checkIn.value = proposal.entrada; checkOut.value = proposal.salida;
+        checkOut.min = ymd(addDays(parseYmd(proposal.entrada), 1));
+        vcSummarySet("Listo: elegiste " + proposal.noches + (proposal.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(proposal.entrada) + " al " + fmtFechaAr(proposal.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
+        vcProposalDialog.close();
+        document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      card.append(title, dates, rates, choose);
+      vcProposalContent.appendChild(card);
     });
-    const note = document.createElement("p"); note.className = "vc-propuesta__nota";
-    note.textContent = "Estos son los precios finales de toda la estadía, con la promoción aplicada.";
-    const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
-    choose.addEventListener("click", function () {
-      checkIn.value = offer.entrada; checkOut.value = offer.salida;
-      checkOut.min = ymd(addDays(parseYmd(offer.entrada), 1));
-      vcSummarySet("Listo: elegiste " + offer.noches + (offer.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(offer.entrada) + " al " + fmtFechaAr(offer.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
-      vcProposalDialog.close();
-      document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-    vcProposalContent.append(dates, rates, note, choose);
     vcProposalDialog.showModal();
   }
 
@@ -377,10 +381,16 @@
     const ofertaTexto = (offer) => {
       if (offer.tipo === "baja_5x3") return "5 noches · pagás 3";
       if (offer.tipo === "baja_3x2") return "3 noches · pagás 2";
-      if (offer.tipo === "baja_2noches") return "2 noches · segunda al 50%";
-      if (offer.tipo === "finde_largo") return (offer.titulo || "Finde largo · 15% de descuento").replace(" de descuento", " menos");
+      if (offer.tipo === "baja_2noches") return "2 noches · 2da. al 50%";
+      if (offer.tipo === "finde_largo") return "Finde XL · 15% menos";
       return offer.titulo || "Promoción disponible";
     };
+    const lowestPrice = (offer) => {
+      const items = offer.propuestas || [offer];
+      const totals = items.flatMap((item) => item.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
+      return totals.length ? Math.min(...totals) : null;
+    };
+    const compactPrice = (amount) => "$" + Math.round(Number(amount) / 1000) + "k";
     semanas.forEach(function (week) {
       const section = document.createElement("section"); section.className = "vc-semana"; section.setAttribute("role", "rowgroup");
       const days = document.createElement("div"); days.className = "vc-week-days"; days.setAttribute("role", "row");
@@ -400,7 +410,7 @@
       section.appendChild(days);
       const offers = document.createElement("div"); offers.className = "vc-week-offers";
       promos.forEach(function (offer) {
-        const offerStart = parseYmd(offer.entrada); const offerEnd = parseYmd(offer.salida);
+        const offerStart = parseYmd(offer.entrada); const offerEnd = addDays(parseYmd(offer.salida), -1);
         const weekStart = parseYmd(week.desde); const weekEnd = parseYmd(week.hasta);
         if (offerEnd < weekStart || offerStart > weekEnd) return;
         const visibleStart = new Date(Math.max(offerStart.getTime(), weekStart.getTime(), monthStart.getTime(), today.getTime()));
@@ -410,18 +420,18 @@
         const colEnd = Math.round((visibleEnd - weekStart) / 86400000) + 2;
         const row = document.createElement("article"); row.className = "vc-oferta-row";
         const track = document.createElement("div"); track.className = "vc-oferta-track";
-        const band = document.createElement("button"); band.type = "button"; band.className = "vc-oferta-banda"; band.style.gridColumn = colStart + " / " + colEnd;
+        const band = document.createElement("button"); band.type = "button"; band.className = "vc-oferta-banda vc-oferta-banda--" + offer.tipo; band.style.gridColumn = colStart + " / " + colEnd;
         band.setAttribute("aria-label", "Ver propuesta: " + ofertaTexto(offer) + ", " + vcFormatRange(offer.entrada, offer.salida));
         band.addEventListener("click", function () { vcOpenProposal(offer); });
-        if (offerStart < weekStart) band.classList.add("continua-antes");
+        if (offerStart < weekStart) band.classList.add("continua-antes", "vc-oferta-banda--continuacion");
         if (offerEnd > weekEnd) band.classList.add("continua-despues");
-        const availableTotals = (offer.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
-        const lowestTotal = availableTotals.length ? Math.min(...availableTotals) : null;
-        const bandLabel = document.createElement("strong");
-        bandLabel.textContent = offerStart < weekStart
-          ? "Sigue · " + ofertaTexto(offer)
-          : ofertaTexto(offer) + (lowestTotal != null ? " · total final desde " + fmt(lowestTotal) : "");
-        band.appendChild(bandLabel); track.appendChild(band);
+        const lowestTotal = lowestPrice(offer);
+        if (offerStart >= weekStart) {
+          const bandLabel = document.createElement("strong");
+          bandLabel.textContent = ofertaTexto(offer) + (lowestTotal != null ? " · " + compactPrice(lowestTotal) : "");
+          band.appendChild(bandLabel);
+        }
+        track.appendChild(band);
         row.appendChild(track);
         offers.appendChild(row);
       });
