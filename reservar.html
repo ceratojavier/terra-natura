@@ -16,13 +16,13 @@
   <link rel="stylesheet" href="./assets/css/site-cotiza.css?v=20261114-checkout" />
   <link rel="stylesheet" href="./assets/css/checkout-reserva.css?v=20261114-v1" />
   <script defer src="./assets/js/tn-atribucion.js?v=20261105"></script>
-  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-simple"></script>
+  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-gift"></script>
   <script defer src="./assets/js/utm.js?v=20261026"></script>
   <script defer src="./assets/js/reputacion.js?v=20261027"></script>
   <link rel="stylesheet" href="assets/css/site-modern.css?v=20261109-cotizacion-fondo" />
   <link rel="stylesheet" href="assets/css/site-experience.css?v=20261115-foto-frame" />
   <style>
-    .voucher-explicacion[hidden]{display:none}.voucher-explicacion{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:#13251dcc}.voucher-explicacion__panel{width:min(100%,520px);max-height:90vh;overflow:auto;background:#fffefa;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0005;color:#26352b}.voucher-explicacion h2{margin:0 0 8px;font-size:1.55rem}.voucher-explicacion p{line-height:1.55}.voucher-explicacion__dato{padding:13px;margin:12px 0;border-radius:12px;background:#f1f6ef}.voucher-explicacion__dato b{display:block;margin-bottom:4px}.voucher-explicacion__pasos{padding-left:24px;line-height:1.8}.voucher-explicacion__cta{width:100%;min-height:52px;font-size:1rem}.voucher-guia{margin:0 0 14px;padding:14px;border-radius:12px;background:#eff6ef;color:#304638;line-height:1.5}.booking-form--compact label{font-size:.95rem}.booking-form--compact input{font-size:1rem;min-height:52px}.booking-form--compact .btn{min-height:54px;font-size:1rem}
+    .voucher-explicacion[hidden]{display:none}.voucher-explicacion{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:#13251dcc}.voucher-explicacion__panel{width:min(100%,520px);max-height:90vh;overflow:auto;background:#fffefa;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0005;color:#26352b}.voucher-explicacion h2{margin:0 0 8px;font-size:1.55rem}.voucher-explicacion p{line-height:1.55}.voucher-explicacion__cta{width:100%;min-height:52px;font-size:1rem}.voucher-guia{margin:0 0 14px;padding:14px;border-radius:12px;background:#eff6ef;color:#304638;line-height:1.5}.booking-form--compact label{font-size:.95rem}.booking-form--compact input{font-size:1rem;min-height:52px}.booking-form--compact .btn{min-height:54px;font-size:1rem}.voucher-regalo[hidden]{display:none}.voucher-regalo{margin:0 0 18px;padding:18px;border:1px solid #cfe3d1;border-radius:16px;background:linear-gradient(135deg,#f2faf3,#fff9e9);color:#26352b}.voucher-regalo h2{margin:0 0 10px;font-size:1.25rem}.voucher-regalo p{margin:8px 0;line-height:1.5}.voucher-regalo strong{color:#165d37}.page-reserva.is-voucher .reservar-resenas-wrap,.page-reserva.is-voucher .pago-ayuda,.page-reserva.is-voucher .site-header nav,.page-reserva.is-voucher .voucher-guia,.page-reserva.is-voucher #voucher-code-field{display:none}.page-reserva.is-voucher main{padding-top:22px}.page-reserva.is-voucher main h1{margin-bottom:8px}.page-reserva.is-voucher .booking-form{scroll-margin-top:14px}
   </style>
 </head>
 <body class="page-reserva">
@@ -45,9 +45,10 @@
 
   <main class="section section-alt">
     <div class="wrap">
-      <h1>Consultá tu estadía</h1>
-      <p class="muted">En 3 pasos: elegí tus fechas, indicá cuántos viajan y mirá las opciones con precio. No hace falta crear una cuenta.</p>
+      <h1 id="reserva-titulo">Consultá tu estadía</h1>
+      <p id="reserva-intro" class="muted">En 3 pasos: elegí tus fechas, indicá cuántos viajan y mirá las opciones con precio. No hace falta crear una cuenta.</p>
       <div class="voucher-guia"><b>Es muy fácil:</b> elegí las fechas, indicá cuántos adultos y niños viajan, y tocá “Ver precios”. Si viajan niños, completá la edad de cada uno.</div>
+      <section id="voucher-regalo" class="voucher-regalo" hidden aria-live="polite"></section>
       <form id="form-reserva" class="booking-form booking-form--compact">
         <input type="hidden" id="reserva-unidad" value="todas" />
         <input type="hidden" id="reserva-nombre" value="" />
@@ -66,7 +67,7 @@
           <input id="reserva-ninos" type="number" min="0" value="0" />
         </label>
         <div class="booking-span-2" data-edades-ninos hidden></div>
-        <label class="booking-span-2">Código promocional
+        <label id="voucher-code-field" class="booking-span-2">Código promocional
           <input type="text" name="codigo_promo" maxlength="40" autocomplete="off" placeholder="Opcional" />
         </label>
         <input id="reserva-personas" type="hidden" value="2" />
@@ -137,11 +138,11 @@
 
   <div id="voucher-explicacion" class="voucher-explicacion" hidden role="dialog" aria-modal="true" aria-labelledby="voucher-titulo">
     <section class="voucher-explicacion__panel">
-      <h2 id="voucher-titulo">Tu beneficio está listo 🎁</h2>
+      <h2 id="voucher-titulo">Un regalo de Terra Natura 🎁</h2>
       <p id="voucher-resumen">Estamos buscando la información de tu código…</p>
       <div id="voucher-detalle"></div>
-      <ol class="voucher-explicacion__pasos"><li>Elegí cuándo querés venir.</li><li>Decinos cuántos adultos y niños viajan.</li><li>Tocá “Ver precios”. El código ya está cargado.</li></ol>
-      <button id="voucher-continuar" class="btn btn-primary voucher-explicacion__cta" type="button">Entendido, quiero ver las cabañas</button>
+      <p id="voucher-como-usar">Elegí las fechas y quiénes viajan. Tocá “Ver precios”: el código ya está cargado y vas a ver el beneficio aplicado antes de confirmar.</p>
+      <button id="voucher-continuar" class="btn btn-primary voucher-explicacion__cta" type="button">Elegir mis fechas</button>
     </section>
   </div>
 

@@ -34,6 +34,9 @@
   const voucherSummary = document.getElementById("voucher-resumen");
   const voucherDetail = document.getElementById("voucher-detalle");
   const voucherContinue = document.getElementById("voucher-continuar");
+  const voucherCard = document.getElementById("voucher-regalo");
+  const voucherTitle = document.getElementById("reserva-titulo");
+  const voucherIntro = document.getElementById("reserva-intro");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -821,6 +824,9 @@
 
   async function mostrarExplicacionVoucher() {
     if (!codigoParam || !voucherDialog) return;
+    document.body.classList.add("is-voucher");
+    if (voucherTitle) voucherTitle.textContent = "Tu regalo de Terra Natura";
+    if (voucherIntro) voucherIntro.textContent = "Elegí tus fechas y quiénes viajan. Te mostramos el precio con tu beneficio antes de confirmar.";
     voucherDialog.hidden = false;
     document.body.style.overflow = "hidden";
     if (voucherContinue) {
@@ -834,23 +840,34 @@
     try {
       const info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
       const vence = info.vence_en ? fmtFechaAr(info.vence_en) : "Consultar vigencia";
+      const beneficiario = String(info.beneficiario || "").trim();
+      const beneficio = info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "La promoción vigente para las fechas elegidas.");
+      const lineas =
+        (beneficiario ? '<p><strong>Para:</strong> ' + escapeHtml(beneficiario) + "</p>" : "") +
+        '<p><strong>Tu beneficio:</strong> ' + escapeHtml(beneficio) + "</p>" +
+        '<p><strong>Podés usarlo:</strong> ' + escapeHtml(info.dias_uso || "Consultá disponibilidad para las fechas que elijas.") + "</p>" +
+        '<p><strong>Válido hasta:</strong> ' + escapeHtml(vence) + "</p>" +
+        '<p><strong>Código:</strong> ' + escapeHtml(info.codigo || codigoParam) + "</p>";
+      if (voucherCard) {
+        voucherCard.hidden = false;
+        voucherCard.innerHTML = '<h2>🎁 Tu beneficio Terra Natura</h2>' + lineas;
+      }
       if (!info.valido) {
         voucherSummary.textContent = info.estado === "inexistente"
-          ? "No pudimos reconocer este código. Podés seguir consultando, pero antes de pagar escribinos para revisarlo."
-          : "Este código figura como " + (info.estado || "no vigente") + ". Escribinos antes de pagar y lo revisamos.";
-        voucherDetail.innerHTML = '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(codigoParam) + "</div>";
+          ? "No pudimos encontrar este regalo con el código recibido. Escribinos y te ayudamos."
+          : "Este beneficio está " + (info.estado || "no vigente") + ". Escribinos y lo revisamos.";
+        voucherDetail.innerHTML = lineas;
         return;
       }
-      voucherSummary.textContent = "Tu código está activo. El sistema lo aplicará automáticamente al elegir las fechas.";
-      voucherDetail.innerHTML =
-        '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(info.codigo || codigoParam) + "</div>" +
-        '<div class="voucher-explicacion__dato"><b>¿Cuándo podés usarlo?</b>' + escapeHtml(info.dias_uso || "Elegí las fechas; te mostraremos si el beneficio aplica.") + "</div>" +
-        '<div class="voucher-explicacion__dato"><b>¿Qué beneficio tiene?</b>' + escapeHtml(info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "El sistema aplicará la promoción vigente para esas fechas.")) + "</div>" +
-        '<div class="voucher-explicacion__dato"><b>Válido hasta</b>' + escapeHtml(vence) + "</div>" +
-        '<p>El precio final te muestra el beneficio antes de que confirmes. No se reserva ni se cobra nada en este paso.</p>';
+      voucherSummary.textContent = (beneficiario ? beneficiario + ", este regalo es para vos. " : "Este regalo es para vos. ") + "Así podés aprovecharlo:";
+      voucherDetail.innerHTML = lineas;
     } catch (_) {
-      voucherSummary.textContent = "Tu código ya está cargado. Elegí tus fechas y pasajeros; antes de confirmar vas a ver si aplica y el precio final.";
-      voucherDetail.innerHTML = '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(codigoParam) + "</div>";
+      voucherSummary.textContent = "No pudimos cargar los detalles del regalo. Tu código queda cargado; escribinos antes de confirmar para revisar el beneficio.";
+      voucherDetail.innerHTML = '<p><strong>Código:</strong> ' + escapeHtml(codigoParam) + "</p>";
+      if (voucherCard) {
+        voucherCard.hidden = false;
+        voucherCard.innerHTML = '<h2>🎁 Tu regalo Terra Natura</h2><p>Estamos teniendo un problema para mostrar el beneficio. Conservamos tu código: <strong>' + escapeHtml(codigoParam) + "</strong>.</p>";
+      }
     }
   }
 
