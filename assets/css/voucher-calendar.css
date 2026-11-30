@@ -49,11 +49,16 @@
 @media(max-width:560px){.vc-propuesta-dialog{width:calc(100vw - 20px);max-height:88dvh;border-radius:15px}.vc-propuesta__encabezado,.vc-propuesta__contenido{padding:14px}.vc-propuesta__precio{align-items:flex-start;flex-direction:column;gap:4px}.vc-propuesta__precio span{text-align:left}}
 /* Vista voucher compacta: el mes entero queda visible sin bajar la página. */
 body.is-voucher .site-header{display:none}
+body.is-voucher{padding-top:0!important;padding-bottom:0!important}
 body.is-voucher main.section{padding:6px 0 0}
 body.is-voucher main.section>.wrap{width:calc(100% - 12px)}
 body.is-voucher #reserva-titulo,body.is-voucher #reserva-intro,body.is-voucher #voucher-regalo,body.is-voucher .vc-invita-amigo{display:none!important}
 body.is-voucher #form-reserva{display:block;margin:0}
 body.is-voucher .voucher-calendar{padding:4px;border:0;background:transparent}
+body.is-voucher .vc-viajeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:0 0 5px}
+body.is-voucher .vc-viajeros>p{grid-column:1/-1;margin:0;color:#53645a;font-size:.64rem;line-height:1.15}
+body.is-voucher .vc-viajeros>label{display:grid;gap:2px;margin:0;color:#33483a;font-size:.63rem;line-height:1.1}
+body.is-voucher .vc-viajeros input{width:100%;min-height:27px;height:27px;padding:3px 7px;border:1px solid #d9e3d8;border-radius:6px;font-size:.74rem}
 body.is-voucher .vc-calendario{padding:4px;border-radius:10px}
 body.is-voucher .vc-cal-nav{grid-template-columns:34px 1fr 34px;gap:4px;margin-bottom:2px}
 body.is-voucher .vc-cal-nav button{height:30px;border-radius:8px;font-size:1.15rem}

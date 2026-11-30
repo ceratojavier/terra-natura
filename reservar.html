@@ -15,9 +15,9 @@
   <script defer src="./assets/js/site-nav.js"></script>
   <link rel="stylesheet" href="./assets/css/site-cotiza.css?v=20261114-checkout" />
   <link rel="stylesheet" href="./assets/css/checkout-reserva.css?v=20261114-v1" />
-  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-voucher-calendar10" />
+  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-voucher-calendar11" />
   <script defer src="./assets/js/tn-atribucion.js?v=20261105"></script>
-  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar10"></script>
+  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar11"></script>
   <script defer src="./assets/js/utm.js?v=20261026"></script>
   <script defer src="./assets/js/reputacion.js?v=20261027"></script>
   <link rel="stylesheet" href="assets/css/site-modern.css?v=20261109-cotizacion-fondo" />
@@ -56,6 +56,9 @@
         <input type="hidden" id="reserva-email" value="" />
         <input type="hidden" id="reserva-telefono" value="" />
         <section id="voucher-calendario" class="voucher-calendar" hidden aria-label="Elegir fechas y ver promociones del voucher">
+          <div id="vc-viajeros" class="vc-viajeros">
+            <p>Indicá cuántos viajan para ver el total correcto de cada cabaña.</p>
+          </div>
           <div class="vc-calendario">
             <div class="vc-cal-nav">
               <button id="vc-mes-anterior" type="button" aria-label="Mes anterior">‹</button>
@@ -77,11 +80,11 @@
         <label class="booking-date-field">¿Qué día se van?
           <input id="reserva-out" type="date" required />
         </label>
-        <label>2. ¿Cuántos adultos viajan?
-          <input id="reserva-adultos" type="number" min="1" value="2" required />
+        <label>¿Cuántos adultos viajan?
+          <input id="reserva-adultos" type="number" min="1" value="2" placeholder="Ej. 2" autocomplete="off" required />
         </label>
         <label>¿Cuántos niños viajan? (hasta 17 años)
-          <input id="reserva-ninos" type="number" min="0" value="0" />
+          <input id="reserva-ninos" type="number" min="0" value="0" placeholder="Ej. 0" autocomplete="off" required />
         </label>
         <div class="booking-span-2" data-edades-ninos hidden></div>
         <label id="voucher-code-field" class="booking-span-2">Código promocional

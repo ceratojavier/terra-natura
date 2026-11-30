@@ -45,6 +45,8 @@
   const vcPrev = document.getElementById("vc-mes-anterior");
   const vcNext = document.getElementById("vc-mes-siguiente");
   const vcSummary = document.getElementById("vc-promo-resumen");
+  const vcTravelers = document.getElementById("vc-viajeros");
+  const vcPartyHint = vcTravelers?.querySelector("p");
   const vcProposalDialog = document.getElementById("vc-propuesta-dialog");
   const vcProposalTitle = document.getElementById("vc-propuesta-titulo");
   const vcProposalContent = document.getElementById("vc-propuesta-contenido");
@@ -333,6 +335,10 @@
     return f.format(d1) + " al " + f.format(d2);
   }
 
+  function vcHasPartyData() {
+    return Boolean(adultosEl?.value && ninosEl?.value !== "" && Number(adultosEl.value) >= 1 && Number(ninosEl.value) >= 0);
+  }
+
   function vcOpenProposal(offer) {
     if (!vcProposalDialog || !vcProposalContent) return;
     const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
@@ -345,12 +351,20 @@
       const dates = document.createElement("p"); dates.className = "vc-propuesta__fechas";
       dates.textContent = "Entrás " + fmtFechaAr(proposal.entrada) + " · te vas " + fmtFechaAr(proposal.salida) + " · " + proposal.noches + (proposal.noches === 1 ? " noche" : " noches");
       const rates = document.createElement("div"); rates.className = "vc-propuesta__precios";
-      (proposal.opciones || []).forEach(function (option) {
-        const line = document.createElement("div"); line.className = "vc-propuesta__precio";
-        const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
-        const price = document.createElement("span"); price.textContent = option.disponible && option.total != null ? "Total final " + fmt(option.total) : "Sin lugar disponible";
-        line.append(name, price); rates.appendChild(line);
-      });
+      if (vcHasPartyData()) {
+        (proposal.opciones || []).forEach(function (option) {
+          const line = document.createElement("div"); line.className = "vc-propuesta__precio";
+          const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
+          const price = document.createElement("span"); price.textContent = option.disponible && option.total != null
+            ? "Total final " + fmt(option.total) + " · " + fmt(Math.round(Number(option.total) / Number(proposal.noches || 1))) + "/noche"
+            : "Sin lugar disponible";
+          line.append(name, price); rates.appendChild(line);
+        });
+      } else {
+        const prompt = document.createElement("p"); prompt.className = "vc-propuesta__nota";
+        prompt.textContent = "Ingresá cuántos adultos y niños viajan arriba del calendario para ver el total de Alpina y de las suites.";
+        rates.appendChild(prompt);
+      }
       const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
       choose.addEventListener("click", function () {
         checkIn.value = proposal.entrada; checkOut.value = proposal.salida;
@@ -386,6 +400,7 @@
       return offer.titulo || "Promoción disponible";
     };
     const lowestPrice = (offer) => {
+      if (!vcHasPartyData()) return null;
       const items = offer.propuestas || [offer];
       const totals = items.flatMap((item) => item.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
       return totals.length ? Math.min(...totals) : null;
@@ -428,7 +443,10 @@
         const lowestTotal = lowestPrice(offer);
         if (offerStart >= weekStart) {
           const bandLabel = document.createElement("strong");
-          bandLabel.textContent = ofertaTexto(offer) + (lowestTotal != null ? " · " + compactPrice(lowestTotal) : "");
+          const priceLabel = lowestTotal != null
+            ? " · " + compactPrice(lowestTotal) + " total · " + compactPrice(Math.round(lowestTotal / Number(offer.noches || 1))) + "/noche"
+            : "";
+          bandLabel.textContent = ofertaTexto(offer) + priceLabel;
           band.appendChild(bandLabel);
         }
         track.appendChild(band);
@@ -458,7 +476,7 @@
     }
     vcWeeks.replaceChildren();
     vcSummarySet("Buscando estadías disponibles y precios actualizados…");
-    const params = new URLSearchParams({ desde: ymd(gridStart), dias: "42", adultos: String(adultosEl?.value || 2), ninos: String(ninosEl?.value || 0) });
+    const params = new URLSearchParams({ desde: ymd(gridStart), dias: "42", adultos: String(Number(adultosEl?.value) || 1), ninos: String(Number(ninosEl?.value) || 0) });
     if (!simularVoucher && codigoParam) params.set("codigo", codigoParam);
     if (simularVoucher) params.set("simular", "true");
     try {
@@ -467,7 +485,10 @@
       if (data.valido === false) throw new Error(data.error || "No pudimos validar este voucher.");
       vcOffers = data.semanas || [];
       vcRenderWeeks(data);
-      vcSummarySet("Precios finales para " + Number(adultosEl?.value || 2) + " adultos y " + Number(ninosEl?.value || 0) + " niños. Las fechas en verde tienen promoción.");
+      if (vcPartyHint) vcPartyHint.textContent = vcHasPartyData()
+        ? "Precios para " + Number(adultosEl.value) + " adultos y " + Number(ninosEl.value) + " niños. Tocá una promo para ver Alpina y Suite."
+        : "Ingresá adultos y niños para ver los precios correctos por cabaña.";
+      vcSummarySet(vcHasPartyData() ? "Precios finales calculados para tu grupo." : "Completá cuántos adultos y niños viajan para ver precios.");
     } catch (error) {
       if (requestId !== vcRequestId) return;
       vcOffers = [];
@@ -478,6 +499,14 @@
 
   function vcInit() {
     if (!codigoParam || !voucherCalendar || !form || !checkIn || !checkOut) return;
+    const adultLabel = adultosEl?.closest("label");
+    const childrenLabel = ninosEl?.closest("label");
+    if (vcTravelers && adultLabel && !vcTravelers.contains(adultLabel)) vcTravelers.appendChild(adultLabel);
+    if (vcTravelers && childrenLabel && !vcTravelers.contains(childrenLabel)) vcTravelers.appendChild(childrenLabel);
+    if (!adultosParam && !personasParam && adultosEl) adultosEl.value = "";
+    if (!ninosParam && ninosEl) ninosEl.value = "";
+    if (adultosEl) adultosEl.required = true;
+    if (ninosEl) ninosEl.required = true;
     checkIn.required = false; checkOut.required = false;
     if (!checkInParam) checkIn.value = "";
     if (!checkOutParam) checkOut.value = "";
