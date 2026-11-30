@@ -882,8 +882,8 @@
     a.setAttribute("href", "./reservar.html");
   });
 
+  if (codigoParam) void mostrarExplicacionVoucher();
   cargarConfig().then(function () {
-    if (codigoParam) void mostrarExplicacionVoucher();
     if (autoCotizar && !codigoParam && form && checkIn?.value && checkOut?.value) {
       void ejecutarCotizacion({});
     }
