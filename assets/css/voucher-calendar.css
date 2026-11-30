@@ -5,25 +5,30 @@
 .vc-promo-resumen.is-sin-promo{background:#fff4df;color:#76551a}
 .vc-calendario{padding:10px;border:1px solid #e5e9e2;border-radius:14px;background:#fff}
 .vc-cal-nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin-bottom:8px}.vc-cal-nav h3{margin:0;text-align:center;font-size:1rem}.vc-cal-nav button{height:42px;border:1px solid #dce3d9;border-radius:10px;background:#fff;color:#294632;font-size:1.5rem;cursor:pointer}.vc-cal-nav button:disabled{opacity:.35;cursor:not-allowed}
-.vc-dias-semana,.vc-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.vc-dias-semana,.vc-week-days,.vc-oferta-track{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .vc-dias-semana{padding:4px 2px;color:#657168;font-size:.75rem;font-weight:750;text-align:center}
 .vc-semanas{display:grid;gap:7px;padding:2px}
 .vc-semana{display:grid;gap:5px;padding:4px 0 8px;border-bottom:1px solid #e8ece6}
 .vc-dia{display:grid;place-items:center;min-height:34px;border-radius:8px;background:#f6f8f5;color:#34483a;font-size:.82rem;font-weight:650}
 .vc-dia.is-hoy{outline:2px solid #287346;outline-offset:-2px;color:#165d37;font-weight:800}
-.vc-dia.is-otro-mes{color:#849087;background:#fbfcfa}
-.vc-dia.is-pasado{background:transparent;visibility:hidden}
+.vc-dia.is-vacio{background:transparent;visibility:hidden}
 .vc-week-offers{display:grid;gap:7px}
-.vc-oferta-bar{display:grid;gap:5px;padding:10px;border:1px solid #dbe5dc;border-radius:10px;background:#f7faf6}
+.vc-oferta-row{display:grid;gap:4px}
+.vc-oferta-banda{display:flex;align-items:center;min-width:0;min-height:35px;padding:5px 8px;border:1px solid #a7d8b5;border-radius:8px;background:#dff3e5;color:#174f2e;font-size:.76rem;line-height:1.2;overflow:hidden}
+.vc-oferta-banda strong{font-weight:800}
+.vc-oferta-banda.continua-despues{border-top-right-radius:3px;border-bottom-right-radius:3px}
+.vc-oferta-banda.continua-antes{border-top-left-radius:3px;border-bottom-left-radius:3px}
+.vc-oferta-banda.continua-antes.continua-despues{border-radius:3px}
+.vc-oferta-detalle{display:grid;gap:5px;padding:8px 9px 9px;border:1px solid #e2eae1;border-radius:9px;background:#fff}
 .vc-oferta__fechas{margin:0;color:#35503d;font-size:.8rem;font-weight:750}
-.vc-oferta-bar h5{margin:0;color:#1f3727;font-size:.94rem;line-height:1.35}
+.vc-oferta-detalle h5{margin:0;color:#1f3727;font-size:.94rem;line-height:1.35}
 .vc-precios--inline{display:flex;flex-wrap:wrap;gap:5px}
-.vc-precio{display:inline-flex;justify-content:space-between;align-items:center;gap:7px;padding:5px 8px;border-radius:7px;background:#fff;font-size:.78rem}
+.vc-precio{display:inline-flex;justify-content:space-between;align-items:center;gap:7px;padding:5px 8px;border-radius:7px;background:#f5f8f4;font-size:.78rem}
 .vc-precio strong{color:#165d37;text-align:right;font-size:.86rem;white-space:nowrap}
-.vc-oferta__nota,.vc-sin-oferta{margin:0;color:#657168;font-size:.73rem;line-height:1.35}
+.vc-oferta__nota,.vc-sin-oferta{margin:0;color:#657168;font-size:.76rem;line-height:1.4}
 .vc-elegir-oferta{width:100%;min-height:40px;border:0;border-radius:9px;background:#206a40;color:#fff;font-weight:750;cursor:pointer}
 .vc-elegir-oferta:hover{background:#164f2e}
 .vc-invita-amigo{display:grid;gap:4px;margin-top:12px;padding:13px;border:1px solid #d9e6d8;border-radius:12px;background:#f1f7ef;color:#304638;font-size:.87rem;line-height:1.45}
 .vc-invita-amigo strong{font-size:.96rem;color:#195d37}
 .page-reserva.is-voucher .booking-date-field{display:none}
-@media(max-width:560px){.voucher-calendar{padding:10px}.vc-dia{min-height:30px;font-size:.75rem}.vc-oferta-bar{padding:8px}.vc-precio{font-size:.72rem}.vc-precio strong{font-size:.78rem}}
+@media(max-width:560px){.voucher-calendar{padding:10px}.vc-dia{min-height:30px;font-size:.75rem}.vc-oferta-banda{min-height:32px;padding:4px 5px;font-size:.67rem}.vc-oferta-detalle{padding:7px}.vc-precio{font-size:.72rem}.vc-precio strong{font-size:.78rem}}

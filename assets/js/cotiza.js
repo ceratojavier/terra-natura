@@ -335,13 +335,18 @@
     const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const todayKey = ymd(today);
-    const semanas = (data.semanas || []).filter((week) => (week.ofertas || []).some((offer) => offer.entrada >= todayKey) && week.hasta >= todayKey);
-    if (!semanas.length) {
-      const empty = document.createElement("p"); empty.className = "vc-sin-oferta";
-      empty.textContent = "No encontramos fechas próximas con precio para este mes. Probá con el mes siguiente.";
-      vcWeeks.appendChild(empty);
-      return;
-    }
+    const monthStart = new Date(vcMonth.getFullYear(), vcMonth.getMonth(), 1);
+    const monthEnd = new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 0);
+    const monthStartKey = ymd(monthStart); const monthEndKey = ymd(monthEnd);
+    const semanas = (data.semanas || []).filter((week) => week.hasta >= todayKey && week.desde <= monthEndKey && week.hasta >= monthStartKey);
+    const promos = (data.semanas || []).flatMap((week) => week.ofertas || []).filter((offer) => offer.entrada >= todayKey && offer.entrada >= monthStartKey && offer.entrada <= monthEndKey && offer.tipo !== "tarifa_regular");
+    const ofertaTexto = (offer) => {
+      if (offer.tipo === "baja_5x3") return "5 noches · pagás 3";
+      if (offer.tipo === "baja_3x2") return "3 noches · pagás 2";
+      if (offer.tipo === "baja_2noches") return "2 noches · segunda al 50%";
+      if (offer.tipo === "finde_largo") return (offer.titulo || "Finde largo · 15% de descuento").replace(" de descuento", " menos");
+      return offer.titulo || "Promoción disponible";
+    };
     semanas.forEach(function (week) {
       const section = document.createElement("section"); section.className = "vc-semana"; section.setAttribute("role", "rowgroup");
       const days = document.createElement("div"); days.className = "vc-week-days"; days.setAttribute("role", "row");
@@ -350,10 +355,9 @@
         const date = new Date(start); date.setDate(start.getDate() + i);
         const key = ymd(date); const cell = document.createElement("div");
         cell.className = "vc-dia"; cell.setAttribute("role", "gridcell");
-        if (key < todayKey) { cell.classList.add("is-pasado"); cell.setAttribute("aria-hidden", "true"); }
+        if (date.getMonth() !== vcMonth.getMonth() || key < todayKey) { cell.classList.add("is-vacio"); cell.setAttribute("aria-hidden", "true"); }
         else {
           cell.textContent = String(date.getDate());
-          if (date.getMonth() !== vcMonth.getMonth()) cell.classList.add("is-otro-mes");
           if (key === todayKey) { cell.classList.add("is-hoy"); cell.setAttribute("aria-label", "Hoy, " + fmtFechaAr(key)); }
           else cell.setAttribute("aria-label", fmtFechaAr(key));
         }
@@ -361,21 +365,37 @@
       }
       section.appendChild(days);
       const offers = document.createElement("div"); offers.className = "vc-week-offers";
-      (week.ofertas || []).filter((offer) => offer.entrada >= todayKey).forEach(function (offer) {
-        const card = document.createElement("article"); card.className = "vc-oferta-bar";
+      promos.forEach(function (offer) {
+        const offerStart = parseYmd(offer.entrada); const offerEnd = parseYmd(offer.salida);
+        const weekStart = parseYmd(week.desde); const weekEnd = parseYmd(week.hasta);
+        if (offerEnd < weekStart || offerStart > weekEnd) return;
+        const visibleStart = new Date(Math.max(offerStart.getTime(), weekStart.getTime(), monthStart.getTime(), today.getTime()));
+        const visibleEnd = new Date(Math.min(offerEnd.getTime(), weekEnd.getTime(), monthEnd.getTime()));
+        if (visibleEnd < visibleStart) return;
+        const colStart = Math.round((visibleStart - weekStart) / 86400000) + 1;
+        const colEnd = Math.round((visibleEnd - weekStart) / 86400000) + 2;
+        const row = document.createElement("article"); row.className = "vc-oferta-row";
+        const track = document.createElement("div"); track.className = "vc-oferta-track";
+        const band = document.createElement("div"); band.className = "vc-oferta-banda"; band.style.gridColumn = colStart + " / " + colEnd;
+        if (offerStart < weekStart) band.classList.add("continua-antes");
+        if (offerEnd > weekEnd) band.classList.add("continua-despues");
+        const bandLabel = document.createElement("strong"); bandLabel.textContent = offerStart < weekStart ? "Sigue · " + ofertaTexto(offer) : ofertaTexto(offer); band.appendChild(bandLabel); track.appendChild(band);
+        row.appendChild(track);
+        if (offerStart < weekStart) { offers.appendChild(row); return; }
+        const details = document.createElement("div"); details.className = "vc-oferta-detalle";
         const dates = document.createElement("p"); dates.className = "vc-oferta__fechas";
-        dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · salís " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
+        dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · te vas " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
         const title = document.createElement("h5"); title.textContent = offer.titulo;
         const rates = document.createElement("div"); rates.className = "vc-precios vc-precios--inline";
         (offer.opciones || []).forEach(function (option) {
           const line = document.createElement("span"); line.className = "vc-precio";
           const label = document.createElement("span"); label.textContent = names[option.grupo_id] || option.nombre || "Alojamiento"; line.appendChild(label);
-          const value = document.createElement("strong"); value.textContent = option.disponible && option.total != null ? fmt(option.total) : "Sin lugar ahora"; line.appendChild(value);
+          const value = document.createElement("strong"); value.textContent = option.disponible && option.total != null ? "Total " + fmt(option.total) : "Sin lugar ahora"; line.appendChild(value);
           rates.appendChild(line);
         });
         const note = document.createElement("p"); note.className = "vc-oferta__nota";
         const promoApplied = (offer.opciones || []).some((x) => x.beneficio);
-        note.textContent = promoApplied ? "Total final con el beneficio del voucher aplicado." : (offer.tipo === "tarifa_regular" ? "Total de la tarifa vigente para estas fechas." : "La promoción se confirma al cotizar estas fechas.");
+        note.textContent = promoApplied ? "Precio final de toda la estadía, con el beneficio aplicado." : "Precio final de toda la estadía.";
         const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
         choose.addEventListener("click", function () {
           checkIn.value = offer.entrada; checkOut.value = offer.salida;
@@ -383,11 +403,17 @@
           vcSummarySet("Listo: elegiste " + offer.noches + (offer.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(offer.entrada) + " al " + fmtFechaAr(offer.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
           document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
-        card.append(dates, title, rates, note, choose); offers.appendChild(card);
+        details.append(dates, title, rates, note, choose);
+        row.appendChild(details); offers.appendChild(row);
       });
       section.appendChild(offers);
       vcWeeks.appendChild(section);
     });
+    if (!promos.length) {
+      const empty = document.createElement("p"); empty.className = "vc-sin-oferta";
+      empty.textContent = "Este mes no tiene promociones vigentes. Mirá el mes siguiente para ver otras fechas.";
+      vcWeeks.appendChild(empty);
+    }
   }
 
   async function vcLoadCalendar() {
@@ -412,7 +438,7 @@
       if (data.valido === false) throw new Error(data.error || "No pudimos validar este voucher.");
       vcOffers = data.semanas || [];
       vcRenderWeeks(data);
-      vcSummarySet("Precios calculados para " + Number(adultosEl?.value || 2) + " adultos y " + Number(ninosEl?.value || 0) + " niños. Consultá otra semana con las flechas.");
+      vcSummarySet("Precios finales para " + Number(adultosEl?.value || 2) + " adultos y " + Number(ninosEl?.value || 0) + " niños. Las fechas en verde tienen promoción.");
     } catch (error) {
       if (requestId !== vcRequestId) return;
       vcOffers = [];
