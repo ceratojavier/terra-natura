@@ -377,7 +377,10 @@
     gridStart.setDate(1 - first.getDay());
     const entry = checkIn?.value || "";
     const url = "/api/public/guia-voucher/calendario?desde=" + ymd(gridStart) + "&dias=42" + (entry ? "&entrada=" + encodeURIComponent(entry) : "");
-    if (vcMonthTitle) vcMonthTitle.textContent = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(vcMonth);
+    if (vcMonthTitle) {
+      const monthLabel = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(vcMonth);
+      vcMonthTitle.textContent = monthLabel.charAt(0).toLocaleUpperCase("es-AR") + monthLabel.slice(1);
+    }
     try {
       const data = await apiFetch(url);
       if (requestId !== vcRequestId) return;
