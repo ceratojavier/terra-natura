@@ -78,6 +78,7 @@
   let voucherInfo = null;
   let vcMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let vcRequestId = 0;
+  let vcInputTimer = 0;
   let vcOffers = [];
 
   function registrarAbandonoReserva() {
@@ -512,8 +513,12 @@
     if (!checkOutParam) checkOut.value = "";
     vcPrev?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() - 1, 1); void vcLoadCalendar(); });
     vcNext?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 1); void vcLoadCalendar(); });
-    adultosEl?.addEventListener("change", vcLoadCalendar);
-    ninosEl?.addEventListener("change", vcLoadCalendar);
+    const schedulePartyRefresh = function () {
+      window.clearTimeout(vcInputTimer);
+      vcInputTimer = window.setTimeout(function () { void vcLoadCalendar(); }, 250);
+    };
+    adultosEl?.addEventListener("input", schedulePartyRefresh);
+    ninosEl?.addEventListener("input", schedulePartyRefresh);
     vcLoadCalendar();
   }
 
