@@ -15,9 +15,9 @@
   <script defer src="./assets/js/site-nav.js"></script>
   <link rel="stylesheet" href="./assets/css/site-cotiza.css?v=20261114-checkout" />
   <link rel="stylesheet" href="./assets/css/checkout-reserva.css?v=20261114-v1" />
-  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-v3" />
+  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-voucher-calendar4" />
   <script defer src="./assets/js/tn-atribucion.js?v=20261105"></script>
-  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar3"></script>
+  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar4"></script>
   <script defer src="./assets/js/utm.js?v=20261026"></script>
   <script defer src="./assets/js/reputacion.js?v=20261027"></script>
   <link rel="stylesheet" href="assets/css/site-modern.css?v=20261109-cotizacion-fondo" />
@@ -64,7 +64,8 @@
               <h3 id="vc-mes-titulo" aria-live="polite"></h3>
               <button id="vc-mes-siguiente" type="button" aria-label="Mes siguiente">›</button>
             </div>
-            <div id="vc-semanas" class="vc-semanas" aria-live="polite" aria-label="Promociones y estadías de este mes"></div>
+            <div class="vc-dias-semana" aria-hidden="true"><span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sa</span></div>
+            <div id="vc-semanas" class="vc-semanas" role="grid" aria-live="polite" aria-label="Calendario mensual de promociones"></div>
           </div>
           <aside class="vc-invita-amigo"><strong>¿Querés venir con un amigo?</strong><span>También le respetamos el beneficio en una reserva aparte. Cada uno usa su propio código en las fechas que elija, mientras esté vigente.</span></aside>
         </section>

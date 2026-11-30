@@ -333,20 +333,42 @@
     if (!vcWeeks) return;
     vcWeeks.replaceChildren();
     const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
-    (data.semanas || []).forEach(function (week) {
-      const section = document.createElement("section"); section.className = "vc-semana";
-      const heading = document.createElement("h4"); heading.textContent = "Semana del " + vcFormatRange(week.desde, week.hasta); section.appendChild(heading);
-      if (!week.ofertas?.length) {
-        const empty = document.createElement("p"); empty.className = "vc-sin-oferta"; empty.textContent = "No hay estadías próximas para mostrar esta semana."; section.appendChild(empty);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const todayKey = ymd(today);
+    const semanas = (data.semanas || []).filter((week) => (week.ofertas || []).some((offer) => offer.entrada >= todayKey) && week.hasta >= todayKey);
+    if (!semanas.length) {
+      const empty = document.createElement("p"); empty.className = "vc-sin-oferta";
+      empty.textContent = "No encontramos fechas próximas con precio para este mes. Probá con el mes siguiente.";
+      vcWeeks.appendChild(empty);
+      return;
+    }
+    semanas.forEach(function (week) {
+      const section = document.createElement("section"); section.className = "vc-semana"; section.setAttribute("role", "rowgroup");
+      const days = document.createElement("div"); days.className = "vc-week-days"; days.setAttribute("role", "row");
+      const start = parseYmd(week.desde);
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(start); date.setDate(start.getDate() + i);
+        const key = ymd(date); const cell = document.createElement("div");
+        cell.className = "vc-dia"; cell.setAttribute("role", "gridcell");
+        if (key < todayKey) { cell.classList.add("is-pasado"); cell.setAttribute("aria-hidden", "true"); }
+        else {
+          cell.textContent = String(date.getDate());
+          if (date.getMonth() !== vcMonth.getMonth()) cell.classList.add("is-otro-mes");
+          if (key === todayKey) { cell.classList.add("is-hoy"); cell.setAttribute("aria-label", "Hoy, " + fmtFechaAr(key)); }
+          else cell.setAttribute("aria-label", fmtFechaAr(key));
+        }
+        days.appendChild(cell);
       }
-      (week.ofertas || []).forEach(function (offer) {
-        const card = document.createElement("article"); card.className = "vc-oferta";
+      section.appendChild(days);
+      const offers = document.createElement("div"); offers.className = "vc-week-offers";
+      (week.ofertas || []).filter((offer) => offer.entrada >= todayKey).forEach(function (offer) {
+        const card = document.createElement("article"); card.className = "vc-oferta-bar";
         const dates = document.createElement("p"); dates.className = "vc-oferta__fechas";
         dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · salís " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
         const title = document.createElement("h5"); title.textContent = offer.titulo;
-        const rates = document.createElement("div"); rates.className = "vc-precios";
+        const rates = document.createElement("div"); rates.className = "vc-precios vc-precios--inline";
         (offer.opciones || []).forEach(function (option) {
-          const line = document.createElement("div"); line.className = "vc-precio";
+          const line = document.createElement("span"); line.className = "vc-precio";
           const label = document.createElement("span"); label.textContent = names[option.grupo_id] || option.nombre || "Alojamiento"; line.appendChild(label);
           const value = document.createElement("strong"); value.textContent = option.disponible && option.total != null ? fmt(option.total) : "Sin lugar ahora"; line.appendChild(value);
           rates.appendChild(line);
@@ -361,8 +383,9 @@
           vcSummarySet("Listo: elegiste " + offer.noches + (offer.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(offer.entrada) + " al " + fmtFechaAr(offer.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
           document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
-        card.append(dates, title, rates, note, choose); section.appendChild(card);
+        card.append(dates, title, rates, note, choose); offers.appendChild(card);
       });
+      section.appendChild(offers);
       vcWeeks.appendChild(section);
     });
   }
