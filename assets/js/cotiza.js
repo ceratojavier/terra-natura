@@ -30,6 +30,10 @@
   const nombreParam = urlParams.get("nombre");
   const autoCotizar = urlParams.get("cotizar") === "1";
   const codigoParam = urlParams.get("codigo") || urlParams.get("cupon") || "";
+  const voucherDialog = document.getElementById("voucher-explicacion");
+  const voucherSummary = document.getElementById("voucher-resumen");
+  const voucherDetail = document.getElementById("voucher-detalle");
+  const voucherContinue = document.getElementById("voucher-continuar");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -214,7 +218,8 @@
     if (!box) return [];
     return [...box.querySelectorAll("input[type='number']")]
       .map(function (inp) {
-        return Number(inp.value);
+        const value = String(inp.value || "").trim();
+        return value ? Number(value) : NaN;
       })
       .filter(function (n) {
         return Number.isFinite(n) && n >= 0 && n <= 17;
@@ -245,7 +250,7 @@
       lab.innerHTML =
         "Edad niño " +
         (i + 1) +
-        '<input type="number" min="0" max="17" value="8" aria-label="Edad niño ' +
+        '<input type="number" min="0" max="17" required placeholder="Ej. 7" aria-label="Edad niño ' +
         (i + 1) +
         '" />';
       box.appendChild(lab);
@@ -814,6 +819,41 @@
     }
   }
 
+  async function mostrarExplicacionVoucher() {
+    if (!codigoParam || !voucherDialog) return;
+    voucherDialog.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (voucherContinue) {
+      voucherContinue.addEventListener("click", function () {
+        voucherDialog.hidden = true;
+        document.body.style.overflow = "";
+        form?.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(function () { checkIn?.focus({ preventScroll: true }); }, 350);
+      }, { once: true });
+    }
+    try {
+      const info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
+      const vence = info.vence_en ? fmtFechaAr(info.vence_en) : "Consultar vigencia";
+      if (!info.valido) {
+        voucherSummary.textContent = info.estado === "inexistente"
+          ? "No pudimos reconocer este código. Podés seguir consultando, pero antes de pagar escribinos para revisarlo."
+          : "Este código figura como " + (info.estado || "no vigente") + ". Escribinos antes de pagar y lo revisamos.";
+        voucherDetail.innerHTML = '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(codigoParam) + "</div>";
+        return;
+      }
+      voucherSummary.textContent = "Tu código está activo. El sistema lo aplicará automáticamente al elegir las fechas.";
+      voucherDetail.innerHTML =
+        '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(info.codigo || codigoParam) + "</div>" +
+        '<div class="voucher-explicacion__dato"><b>¿Cuándo podés usarlo?</b>' + escapeHtml(info.dias_uso || "Elegí las fechas; te mostraremos si el beneficio aplica.") + "</div>" +
+        '<div class="voucher-explicacion__dato"><b>¿Qué beneficio tiene?</b>' + escapeHtml(info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "El sistema aplicará la promoción vigente para esas fechas.")) + "</div>" +
+        '<div class="voucher-explicacion__dato"><b>Válido hasta</b>' + escapeHtml(vence) + "</div>" +
+        '<p>El precio final te muestra el beneficio antes de que confirmes. No se reserva ni se cobra nada en este paso.</p>';
+    } catch (_) {
+      voucherSummary.textContent = "Tu código ya está cargado. Elegí tus fechas y pasajeros; antes de confirmar vas a ver si aplica y el precio final.";
+      voucherDetail.innerHTML = '<div class="voucher-explicacion__dato"><b>Tu código</b>' + escapeHtml(codigoParam) + "</div>";
+    }
+  }
+
   if (heroForm) {
     const heroIn = heroForm.querySelector('[name="checkin"]');
     const heroOut = heroForm.querySelector('[name="checkout"]');
@@ -843,7 +883,8 @@
   });
 
   cargarConfig().then(function () {
-    if (autoCotizar && form && checkIn?.value && checkOut?.value) {
+    if (codigoParam) void mostrarExplicacionVoucher();
+    if (autoCotizar && !codigoParam && form && checkIn?.value && checkOut?.value) {
       void ejecutarCotizacion({});
     }
   });
