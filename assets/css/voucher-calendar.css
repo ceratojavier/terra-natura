@@ -32,3 +32,18 @@
 .vc-invita-amigo strong{font-size:.96rem;color:#195d37}
 .page-reserva.is-voucher .booking-date-field{display:none}
 @media(max-width:560px){.voucher-calendar{padding:10px}.vc-dia{min-height:30px;font-size:.75rem}.vc-oferta-banda{min-height:32px;padding:4px 5px;font-size:.68rem}.vc-oferta-detalle{padding:7px}.vc-precio{font-size:.72rem}.vc-precio strong{font-size:.78rem}}
+.vc-oferta-banda{width:100%;justify-content:flex-start;text-align:left;cursor:pointer;font-family:inherit;transition:background .15s ease,border-color .15s ease}
+.vc-oferta-banda:hover,.vc-oferta-banda:focus-visible{background:#c8e9d1;border-color:#4d9a63;outline:2px solid #287346;outline-offset:1px}
+.vc-propuesta-dialog{width:min(620px,calc(100vw - 28px));max-width:none;max-height:min(86dvh,760px);padding:0;border:0;border-radius:18px;background:#fffefa;color:#26352b;box-shadow:0 24px 80px #0005;overflow:auto}
+.vc-propuesta-dialog::backdrop{background:#13251dcc}
+.vc-propuesta__encabezado{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e2eae1;background:#fffefa}
+.vc-propuesta__encabezado h3{margin:0;font-size:1.15rem;line-height:1.3}
+.vc-propuesta__encabezado button{width:42px;height:42px;flex:none;border:1px solid #dce3d9;border-radius:50%;background:#fff;color:#294632;font-size:1.6rem;cursor:pointer}
+.vc-propuesta__contenido{display:grid;gap:12px;padding:18px}
+.vc-propuesta__fechas,.vc-propuesta__nota{margin:0;color:#526257;line-height:1.5}
+.vc-propuesta__fechas{font-weight:750;color:#35503d}
+.vc-propuesta__precios{display:grid;gap:8px}
+.vc-propuesta__precio{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #e2eae1;border-radius:10px;background:#f5f8f4}
+.vc-propuesta__precio strong{color:#26352b}
+.vc-propuesta__precio span{color:#165d37;font-weight:800;text-align:right}
+@media(max-width:560px){.vc-propuesta-dialog{width:calc(100vw - 20px);max-height:88dvh;border-radius:15px}.vc-propuesta__encabezado,.vc-propuesta__contenido{padding:14px}.vc-propuesta__precio{align-items:flex-start;flex-direction:column;gap:4px}.vc-propuesta__precio span{text-align:left}}

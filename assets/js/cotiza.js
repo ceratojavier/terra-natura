@@ -45,6 +45,10 @@
   const vcPrev = document.getElementById("vc-mes-anterior");
   const vcNext = document.getElementById("vc-mes-siguiente");
   const vcSummary = document.getElementById("vc-promo-resumen");
+  const vcProposalDialog = document.getElementById("vc-propuesta-dialog");
+  const vcProposalTitle = document.getElementById("vc-propuesta-titulo");
+  const vcProposalContent = document.getElementById("vc-propuesta-contenido");
+  const vcProposalClose = document.getElementById("vc-propuesta-cerrar");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -329,6 +333,36 @@
     return f.format(d1) + " al " + f.format(d2);
   }
 
+  function vcOpenProposal(offer) {
+    if (!vcProposalDialog || !vcProposalContent) return;
+    const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
+    vcProposalTitle.textContent = offer.titulo || "Tu propuesta";
+    vcProposalContent.replaceChildren();
+    const dates = document.createElement("p"); dates.className = "vc-propuesta__fechas";
+    dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · te vas " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
+    const rates = document.createElement("div"); rates.className = "vc-propuesta__precios";
+    (offer.opciones || []).forEach(function (option) {
+      const line = document.createElement("div"); line.className = "vc-propuesta__precio";
+      const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
+      const price = document.createElement("span"); price.textContent = option.disponible && option.total != null ? "Total final " + fmt(option.total) : "Sin lugar disponible";
+      line.append(name, price); rates.appendChild(line);
+    });
+    const note = document.createElement("p"); note.className = "vc-propuesta__nota";
+    note.textContent = "Estos son los precios finales de toda la estadía, con la promoción aplicada.";
+    const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
+    choose.addEventListener("click", function () {
+      checkIn.value = offer.entrada; checkOut.value = offer.salida;
+      checkOut.min = ymd(addDays(parseYmd(offer.entrada), 1));
+      vcSummarySet("Listo: elegiste " + offer.noches + (offer.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(offer.entrada) + " al " + fmtFechaAr(offer.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
+      vcProposalDialog.close();
+      document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    vcProposalContent.append(dates, rates, note, choose);
+    vcProposalDialog.showModal();
+  }
+
+  vcProposalClose?.addEventListener("click", function () { vcProposalDialog?.close(); });
+
   function vcRenderWeeks(data) {
     if (!vcWeeks) return;
     vcWeeks.replaceChildren();
@@ -376,7 +410,9 @@
         const colEnd = Math.round((visibleEnd - weekStart) / 86400000) + 2;
         const row = document.createElement("article"); row.className = "vc-oferta-row";
         const track = document.createElement("div"); track.className = "vc-oferta-track";
-        const band = document.createElement("div"); band.className = "vc-oferta-banda"; band.style.gridColumn = colStart + " / " + colEnd;
+        const band = document.createElement("button"); band.type = "button"; band.className = "vc-oferta-banda"; band.style.gridColumn = colStart + " / " + colEnd;
+        band.setAttribute("aria-label", "Ver propuesta: " + ofertaTexto(offer) + ", " + vcFormatRange(offer.entrada, offer.salida));
+        band.addEventListener("click", function () { vcOpenProposal(offer); });
         if (offerStart < weekStart) band.classList.add("continua-antes");
         if (offerEnd > weekEnd) band.classList.add("continua-despues");
         const availableTotals = (offer.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
@@ -387,30 +423,7 @@
           : ofertaTexto(offer) + (lowestTotal != null ? " · total final desde " + fmt(lowestTotal) : "");
         band.appendChild(bandLabel); track.appendChild(band);
         row.appendChild(track);
-        if (offerStart < weekStart) { offers.appendChild(row); return; }
-        const details = document.createElement("div"); details.className = "vc-oferta-detalle";
-        const dates = document.createElement("p"); dates.className = "vc-oferta__fechas";
-        dates.textContent = "Entrás " + fmtFechaAr(offer.entrada) + " · te vas " + fmtFechaAr(offer.salida) + " · " + offer.noches + (offer.noches === 1 ? " noche" : " noches");
-        const title = document.createElement("h5"); title.textContent = offer.titulo;
-        const rates = document.createElement("div"); rates.className = "vc-precios vc-precios--inline";
-        (offer.opciones || []).forEach(function (option) {
-          const line = document.createElement("span"); line.className = "vc-precio";
-          const label = document.createElement("span"); label.textContent = names[option.grupo_id] || option.nombre || "Alojamiento"; line.appendChild(label);
-          const value = document.createElement("strong"); value.textContent = option.disponible && option.total != null ? "Total " + fmt(option.total) : "Sin lugar ahora"; line.appendChild(value);
-          rates.appendChild(line);
-        });
-        const note = document.createElement("p"); note.className = "vc-oferta__nota";
-        const promoApplied = (offer.opciones || []).some((x) => x.beneficio);
-        note.textContent = promoApplied ? "Precio final de toda la estadía, con el beneficio aplicado." : "Precio final de toda la estadía.";
-        const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
-        choose.addEventListener("click", function () {
-          checkIn.value = offer.entrada; checkOut.value = offer.salida;
-          checkOut.min = ymd(addDays(parseYmd(offer.entrada), 1));
-          vcSummarySet("Listo: elegiste " + offer.noches + (offer.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(offer.entrada) + " al " + fmtFechaAr(offer.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
-          document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        });
-        details.append(dates, title, rates, note, choose);
-        row.appendChild(details); offers.appendChild(row);
+        offers.appendChild(row);
       });
       section.appendChild(offers);
       vcWeeks.appendChild(section);
