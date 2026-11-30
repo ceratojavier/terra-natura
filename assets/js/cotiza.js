@@ -29,7 +29,8 @@
   const grupoParam = urlParams.get("grupo") || urlParams.get("unidad");
   const nombreParam = urlParams.get("nombre");
   const autoCotizar = urlParams.get("cotizar") === "1";
-  const codigoParam = urlParams.get("codigo") || urlParams.get("cupon") || "";
+  const simularVoucher = urlParams.get("simular_voucher") === "1";
+  const codigoParam = urlParams.get("codigo") || urlParams.get("cupon") || (simularVoucher ? "TN-SIMULACION" : "");
   const voucherDialog = document.getElementById("voucher-explicacion");
   const voucherSummary = document.getElementById("voucher-resumen");
   const voucherDetail = document.getElementById("voucher-detalle");
@@ -37,6 +38,7 @@
   const voucherCard = document.getElementById("voucher-regalo");
   const voucherTitle = document.getElementById("reserva-titulo");
   const voucherIntro = document.getElementById("reserva-intro");
+  const voucherSimulationNotice = document.getElementById("voucher-simulacion-aviso");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -812,6 +814,14 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (simularVoucher) {
+        if (resultado) {
+          resultado.hidden = false;
+          resultado.className = "result err";
+          resultado.textContent = "Esta es una simulación. El código TN-SIMULACION no sirve para reservar ni hacer pagos.";
+        }
+        return;
+      }
       void ejecutarCotizacion({});
     });
     if (ninosEl) {
@@ -829,6 +839,14 @@
     if (voucherIntro) voucherIntro.textContent = "Elegí tus fechas y quiénes viajan. Te mostramos el precio con tu beneficio antes de confirmar.";
     voucherDialog.hidden = false;
     document.body.style.overflow = "hidden";
+    if (simularVoucher && voucherSimulationNotice) voucherSimulationNotice.hidden = false;
+    if (simularVoucher) {
+      const quoteButton = form?.querySelector('button[type="submit"]');
+      if (quoteButton) {
+        quoteButton.disabled = true;
+        quoteButton.textContent = "Simulación: no se puede reservar";
+      }
+    }
     if (voucherContinue) {
       voucherContinue.addEventListener("click", function () {
         voucherDialog.hidden = true;
@@ -838,7 +856,27 @@
       }, { once: true });
     }
     try {
-      const info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
+      let info;
+      if (simularVoucher) {
+        let fid = {};
+        try {
+          const guia = await apiFetch("/api/public/guia-experiencia");
+          fid = guia?.fidelizacion && typeof guia.fidelizacion === "object" ? guia.fidelizacion : {};
+        } catch (_) {}
+        info = {
+          valido: true,
+          simulado: true,
+          estado: "simulación",
+          codigo: "TN-SIMULACION",
+          beneficiario: "María Ejemplo",
+          vence_en: "2027-06-30",
+          promociones_vigentes: fid.promociones_vigentes || "Se aplican las promociones vigentes que correspondan a las fechas elegidas.",
+          dias_uso: fid.voucher_dias_uso || "Probá fechas para ver si el beneficio aplica.",
+          descuento_pct: Number(fid.descuento_pct) || 15,
+        };
+      } else {
+        info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
+      }
       const vence = info.vence_en ? fmtFechaAr(info.vence_en) : "Consultar vigencia";
       const beneficiario = String(info.beneficiario || "").trim();
       const beneficio = info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "La promoción vigente para las fechas elegidas.");
@@ -846,11 +884,11 @@
         (beneficiario ? '<p><strong>Para:</strong> ' + escapeHtml(beneficiario) + "</p>" : "") +
         '<p><strong>Tu beneficio:</strong> ' + escapeHtml(beneficio) + "</p>" +
         '<p><strong>Podés usarlo:</strong> ' + escapeHtml(info.dias_uso || "Consultá disponibilidad para las fechas que elijas.") + "</p>" +
-        '<p><strong>Válido hasta:</strong> ' + escapeHtml(vence) + "</p>" +
+        '<p><strong>' + (info.simulado ? "Vencimiento de ejemplo:" : "Válido hasta:") + '</strong> ' + escapeHtml(vence) + "</p>" +
         '<p><strong>Código:</strong> ' + escapeHtml(info.codigo || codigoParam) + "</p>";
       if (voucherCard) {
         voucherCard.hidden = false;
-        voucherCard.innerHTML = '<h2>🎁 Tu beneficio Terra Natura</h2>' + lineas;
+        voucherCard.innerHTML = (info.simulado ? '<p><strong>VISTA DE SIMULACIÓN · NO ES UN VOUCHER REAL</strong></p>' : "") + '<h2>🎁 Tu beneficio Terra Natura</h2>' + lineas;
       }
       if (!info.valido) {
         voucherSummary.textContent = info.estado === "inexistente"
@@ -860,7 +898,7 @@
         return;
       }
       voucherSummary.textContent = (beneficiario ? beneficiario + ", este regalo es para vos. " : "Este regalo es para vos. ") + "Así podés aprovecharlo:";
-      voucherDetail.innerHTML = lineas;
+      voucherDetail.innerHTML = (info.simulado ? '<p><strong>VISTA DE SIMULACIÓN · NO ES UN VOUCHER REAL</strong></p>' : "") + lineas;
     } catch (_) {
       voucherSummary.textContent = "No pudimos cargar los detalles del regalo. Tu código queda cargado; escribinos antes de confirmar para revisar el beneficio.";
       voucherDetail.innerHTML = '<p><strong>Código:</strong> ' + escapeHtml(codigoParam) + "</p>";
