@@ -379,7 +379,13 @@
         const band = document.createElement("div"); band.className = "vc-oferta-banda"; band.style.gridColumn = colStart + " / " + colEnd;
         if (offerStart < weekStart) band.classList.add("continua-antes");
         if (offerEnd > weekEnd) band.classList.add("continua-despues");
-        const bandLabel = document.createElement("strong"); bandLabel.textContent = offerStart < weekStart ? "Sigue · " + ofertaTexto(offer) : ofertaTexto(offer); band.appendChild(bandLabel); track.appendChild(band);
+        const availableTotals = (offer.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
+        const lowestTotal = availableTotals.length ? Math.min(...availableTotals) : null;
+        const bandLabel = document.createElement("strong");
+        bandLabel.textContent = offerStart < weekStart
+          ? "Sigue · " + ofertaTexto(offer)
+          : ofertaTexto(offer) + (lowestTotal != null ? " · total final desde " + fmt(lowestTotal) : "");
+        band.appendChild(bandLabel); track.appendChild(band);
         row.appendChild(track);
         if (offerStart < weekStart) { offers.appendChild(row); return; }
         const details = document.createElement("div"); details.className = "vc-oferta-detalle";

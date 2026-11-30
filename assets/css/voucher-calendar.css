@@ -14,7 +14,7 @@
 .vc-dia.is-vacio{background:transparent;visibility:hidden}
 .vc-week-offers{display:grid;gap:7px}
 .vc-oferta-row{display:grid;gap:4px}
-.vc-oferta-banda{display:flex;align-items:center;min-width:0;min-height:35px;padding:5px 8px;border:1px solid #a7d8b5;border-radius:8px;background:#dff3e5;color:#174f2e;font-size:.76rem;line-height:1.2;overflow:hidden}
+.vc-oferta-banda{display:flex;align-items:center;min-width:0;min-height:35px;padding:5px 8px;border:1px solid #a7d8b5;border-radius:8px;background:#dff3e5;color:#174f2e;font-size:.76rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .vc-oferta-banda strong{font-weight:800}
 .vc-oferta-banda.continua-despues{border-top-right-radius:3px;border-bottom-right-radius:3px}
 .vc-oferta-banda.continua-antes{border-top-left-radius:3px;border-bottom-left-radius:3px}
@@ -31,4 +31,4 @@
 .vc-invita-amigo{display:grid;gap:4px;margin-top:12px;padding:13px;border:1px solid #d9e6d8;border-radius:12px;background:#f1f7ef;color:#304638;font-size:.87rem;line-height:1.45}
 .vc-invita-amigo strong{font-size:.96rem;color:#195d37}
 .page-reserva.is-voucher .booking-date-field{display:none}
-@media(max-width:560px){.voucher-calendar{padding:10px}.vc-dia{min-height:30px;font-size:.75rem}.vc-oferta-banda{min-height:32px;padding:4px 5px;font-size:.67rem}.vc-oferta-detalle{padding:7px}.vc-precio{font-size:.72rem}.vc-precio strong{font-size:.78rem}}
+@media(max-width:560px){.voucher-calendar{padding:10px}.vc-dia{min-height:30px;font-size:.75rem}.vc-oferta-banda{min-height:32px;padding:4px 5px;font-size:.68rem}.vc-oferta-detalle{padding:7px}.vc-precio{font-size:.72rem}.vc-precio strong{font-size:.78rem}}
