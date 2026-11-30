@@ -870,8 +870,8 @@
           codigo: "TN-SIMULACION",
           beneficiario: "María Ejemplo",
           vence_en: "2027-06-30",
-          promociones_vigentes: fid.promociones_vigentes || "Se aplican las promociones vigentes que correspondan a las fechas elegidas.",
-          dias_uso: fid.voucher_dias_uso || "Probá fechas para ver si el beneficio aplica.",
+          promociones_vigentes: fid.promociones_vigentes || "Temporada baja: en finde común, 2 noches con la segunda al 50 % o 3 noches pagando 2; de domingo a viernes, 5 noches pagando 3. En feriados o fines de semana largos, 15 % de descuento total.",
+          dias_uso: fid.voucher_dias_uso || "Temporada baja: fines de semana comunes o de domingo a viernes, según la cantidad de noches. En feriados o fines de semana largos aplica el descuento correspondiente.",
           descuento_pct: Number(fid.descuento_pct) || 15,
         };
       } else {
