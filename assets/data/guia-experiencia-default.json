@@ -221,6 +221,16 @@
       ]
     },
     {
+      "id": "delivery-comidas",
+      "label": "Delivery de comidas",
+      "icon": "food",
+      "enabled": true,
+      "kind": "recs",
+      "rec_tags": [
+        "Delivery"
+      ]
+    },
+    {
       "id": "desayuno",
       "label": "Merendemos algo rico",
       "icon": "pastry",

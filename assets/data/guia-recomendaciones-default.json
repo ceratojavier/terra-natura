@@ -121,7 +121,8 @@
       "instagram": "carritoabilu.ok",
       "image_urls": [
         "https://api.alpinasterranatura.com.ar/api/sitio/archivo-media?ruta=media/cms/fc2486dfa4a1-1001343756.jpg"
-      ]
+      ],
+      "delivery": true
     },
     {
       "id": "parrilla-bialet",
@@ -3895,7 +3896,8 @@
       "distance_km": 4,
       "drive_minutes": 10,
       "reach_tier": "cerca",
-      "instagram": "carritoabilu.ok"
+      "instagram": "carritoabilu.ok",
+      "delivery": true
     },
     {
       "id": "la-parrilla-de-bialet-bialet-masse",
