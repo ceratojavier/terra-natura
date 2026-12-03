@@ -5310,7 +5310,7 @@
       "maps_url": "https://www.google.com/maps/dir/?api=1&origin=Los%20Talas%20759%2C%20Bialet%20Mass%C3%A9%2C%20C%C3%B3rdoba&destination=Plaza%20San%20Mart%C3%ADn%2C%20Villa%20de%20Las%20Rosas%2C%20C%C3%B3rdoba&travelmode=driving",
       "phone": "",
       "website": "https://villadelasrosas.com.ar/soy-turista/",
-      "image_url": "",
+      "image_url": "https://www.traslasierra.com/media/5d5b0c72-b27d-4f54-94a8-21a701cbb940/R8UpKw/SitiosDeInteres/Villa%20de%20las%20Rosas/Plaza%20de%20las%20Rosas/puestos.jpg",
       "tags": [
         "Escapada",
         "Traslasierra",
@@ -5324,7 +5324,9 @@
       "distance_km": 162.5,
       "drive_minutes": 136,
       "reach_tier": "dia_completo",
-      "image_urls": [],
+      "image_urls": [
+        "https://www.traslasierra.com/media/5d5b0c72-b27d-4f54-94a8-21a701cbb940/R8UpKw/SitiosDeInteres/Villa%20de%20las%20Rosas/Plaza%20de%20las%20Rosas/puestos.jpg"
+      ],
       "instagram": "",
       "walk_minutes": null,
       "source_url": "https://villadelasrosas.com.ar/events/feria-de-artesanos-elaboradores-y-productores-de-villa-de-las-rosas-4/",
@@ -6733,8 +6735,10 @@
       "phone": "",
       "website": "",
       "instagram": "",
-      "image_url": "",
-      "image_urls": [],
+      "image_url": "https://www.cosquinturismo.gob.ar/wp-content/uploads/2024/01/PaseodelosArtesanos02.jpeg",
+      "image_urls": [
+        "https://www.cosquinturismo.gob.ar/wp-content/uploads/2024/01/PaseodelosArtesanos02.jpeg"
+      ],
       "tags": [
         "Feria"
       ],
@@ -6764,8 +6768,10 @@
       "phone": "",
       "website": "",
       "instagram": "",
-      "image_url": "",
-      "image_urls": [],
+      "image_url": "https://punilla.com.ar/wp-content/uploads/2025/12/vcpaz-diario-digital-paseo-de-los-artesanos1-1024x652.jpg",
+      "image_urls": [
+        "https://punilla.com.ar/wp-content/uploads/2025/12/vcpaz-diario-digital-paseo-de-los-artesanos1-1024x652.jpg"
+      ],
       "tags": [
         "Feria"
       ],
@@ -6795,8 +6801,10 @@
       "phone": "",
       "website": "",
       "instagram": "",
-      "image_url": "",
-      "image_urls": [],
+      "image_url": "https://www.tanti.gob.ar/wp-content/uploads/2025/07/FERIA-DE-LOS-ARTESANOS-.png",
+      "image_urls": [
+        "https://www.tanti.gob.ar/wp-content/uploads/2025/07/FERIA-DE-LOS-ARTESANOS-.png"
+      ],
       "tags": [
         "Feria"
       ],
@@ -6826,8 +6834,10 @@
       "phone": "",
       "website": "",
       "instagram": "",
-      "image_url": "",
-      "image_urls": [],
+      "image_url": "https://amocordoba.ar/wp-content/uploads/2023/09/feria-la-pulga-loca-Huerta-Grande1.jpg",
+      "image_urls": [
+        "https://amocordoba.ar/wp-content/uploads/2023/09/feria-la-pulga-loca-Huerta-Grande1.jpg"
+      ],
       "tags": [
         "Feria"
       ],
@@ -6857,8 +6867,10 @@
       "phone": "",
       "website": "",
       "instagram": "feriaartesanalsanmarcossierras",
-      "image_url": "",
-      "image_urls": [],
+      "image_url": "https://amocordoba.ar/wp-content/uploads/2022/06/San-Marcos-Sierras-artesanos.jpg.webp",
+      "image_urls": [
+        "https://amocordoba.ar/wp-content/uploads/2022/06/San-Marcos-Sierras-artesanos.jpg.webp"
+      ],
       "tags": [
         "Feria",
         "Escapada"
