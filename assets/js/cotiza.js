@@ -30,6 +30,7 @@
   const nombreParam = urlParams.get("nombre");
   const autoCotizar = urlParams.get("cotizar") === "1";
   const simularVoucher = urlParams.get("simular_voucher") === "1";
+  const simulacionMes = simularVoucher ? String(urlParams.get("mes") || "") : "";
   const codigoParam = urlParams.get("codigo") || urlParams.get("cupon") || (simularVoucher ? "TN-SIMULACION" : "");
   const voucherDialog = document.getElementById("voucher-explicacion");
   const voucherSummary = document.getElementById("voucher-resumen");
@@ -77,6 +78,12 @@
   let reservaWebCreada = false;
   let voucherInfo = null;
   let vcMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  if (simularVoucher) {
+    const match = simulacionMes.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+    vcMonth = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, 1)
+      : new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 1);
+  }
   let vcRequestId = 0;
   let vcInputTimer = 0;
   let vcOffers = [];

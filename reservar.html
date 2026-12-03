@@ -15,9 +15,9 @@
   <script defer src="./assets/js/site-nav.js"></script>
   <link rel="stylesheet" href="./assets/css/site-cotiza.css?v=20261114-checkout" />
   <link rel="stylesheet" href="./assets/css/checkout-reserva.css?v=20261114-v1" />
-  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-voucher-calendar13" />
+  <link rel="stylesheet" href="./assets/css/voucher-calendar.css?v=20261130-voucher-calendar15" />
   <script defer src="./assets/js/tn-atribucion.js?v=20261105"></script>
-  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar13"></script>
+  <script defer src="./assets/js/cotiza.js?v=20261130-voucher-calendar15"></script>
   <script defer src="./assets/js/utm.js?v=20261026"></script>
   <script defer src="./assets/js/reputacion.js?v=20261027"></script>
   <link rel="stylesheet" href="assets/css/site-modern.css?v=20261109-cotizacion-fondo" />
@@ -80,10 +80,10 @@
         <label class="booking-date-field">¿Qué día se van?
           <input id="reserva-out" type="date" required />
         </label>
-        <label>¿Cuántos adultos viajan?
+        <label><span class="vc-label-completa">¿Cuántos adultos viajan?</span><span class="vc-label-corta">Adultos</span>
           <input id="reserva-adultos" type="number" min="1" value="2" placeholder="Ej. 2" autocomplete="off" required />
         </label>
-        <label>¿Cuántos niños viajan? (hasta 17 años)
+        <label><span class="vc-label-completa">¿Cuántos niños viajan? (hasta 17 años)</span><span class="vc-label-corta">Niños</span>
           <input id="reserva-ninos" type="number" min="0" value="0" placeholder="Ej. 0" autocomplete="off" required />
         </label>
         <div class="booking-span-2" data-edades-ninos hidden></div>
