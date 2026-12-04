@@ -91,6 +91,11 @@ body:not(.page-home) .hero { min-height: min(78svh,760px); border-radius: 0 0 20
 body:not(.page-home) .hero h1 { font-family: var(--tn-display); font-size: clamp(2.8rem,6vw,5.7rem); letter-spacing: -.045em; }
 .cabana-unit-carousel, .cabana-thumbs { border-radius: 16px; }
 
+/* Emblema oficial visible en todas las páginas del sitio, sin placa ni fondo. */
+.brand-logo-wrap { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.brand-logo-img { display: block; width: auto !important; height: clamp(4.8rem, 7.2vw, 6.1rem) !important; max-width: min(340px, 38vw) !important; max-height: none !important; object-fit: contain; filter: drop-shadow(0 0 10px rgba(226, 197, 143, .62)) drop-shadow(0 2px 5px rgba(0, 0, 0, .42)); }
+.header-inner { min-height: 7.4rem; }
+
 @media (min-width: 860px) {
   .nav-links a { white-space: nowrap; }
   .page-home .hero-grid { grid-template-columns: minmax(0,1fr) minmax(330px,410px); }
@@ -101,6 +106,8 @@ body:not(.page-home) .hero h1 { font-family: var(--tn-display); font-size: clamp
   .site-header { padding: calc(.4rem + env(safe-area-inset-top)) .45rem 0; }
   .header-inner { width: 100%; min-height: 54px; margin: 0; padding: .2rem .45rem; border-radius: 12px; }
   .brand-logo-img { max-width: min(180px,56vw); max-height: 43px; }
+  .brand-logo-img { width: auto !important; height: clamp(4rem, 17vw, 4.8rem) !important; max-width: min(250px, 48vw) !important; max-height: none !important; }
+  .header-inner { min-height: 5.8rem; }
   .nav-toggle { min-height: 40px; padding-inline: .85rem; border-radius: 999px; }
   .nav-links { top: 3.95rem; right: .15rem; width: min(88vw,350px); padding: .65rem; border: 1px solid #ffffff2e; border-radius: 13px; background: #08291ff5; box-shadow: 0 18px 45px #0004; }
   .nav-links a { min-height: 44px; }
