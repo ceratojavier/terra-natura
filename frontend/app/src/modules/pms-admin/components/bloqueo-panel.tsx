@@ -123,8 +123,10 @@ export function SeleccionBloqueo({
   const [modoImporte, setModoImporte] = useState<"noche" | "total">("noche");
   const [totalManual, setTotalManual] = useState("");
   const [tipoPromocion, setTipoPromocion] = useState<"ninguna" | "noches" | "descuento">("ninguna");
-  const [nochesCobradas, setNochesCobradas] = useState(1);
-  const [descuentoPorcentaje, setDescuentoPorcentaje] = useState(10);
+  // Keep editable numeric fields as text while typing: clamping each keystroke
+  // turns replacing a value (for example 8 -> 6) into surprising results on mobile.
+  const [nochesCobradas, setNochesCobradas] = useState("1");
+  const [descuentoPorcentaje, setDescuentoPorcentaje] = useState("10");
   const [porcentajeSena, setPorcentajeSena] = useState(50);
   const [montoSena, setMontoSena] = useState("");
   const [senaEditada, setSenaEditada] = useState(false);
@@ -184,14 +186,16 @@ export function SeleccionBloqueo({
   const n = noches(desde, hasta);
   const listo = sel.length > 0 && n > 0;
   const cantidadNochesGrupo = Math.max(1, n * sel.length);
+  const nochesPagables = Math.max(1, Math.min(Math.max(1, n), Number(nochesCobradas) || 1));
+  const descuentoAplicado = Math.max(0, Math.min(100, Number(String(descuentoPorcentaje).replace(",", ".")) || 0));
   const factorPromocion = tipoPromocion === "noches"
-    ? Math.min(n, Math.max(1, nochesCobradas)) / Math.max(1, n)
+    ? nochesPagables / Math.max(1, n)
     : tipoPromocion === "descuento"
-      ? Math.max(0, 1 - descuentoPorcentaje / 100)
+      ? Math.max(0, 1 - descuentoAplicado / 100)
       : 1;
   useEffect(() => {
     if (tipoPromocion === "noches" && n > 0) {
-      setNochesCobradas((actual) => Math.max(1, Math.min(n, actual)));
+      setNochesCobradas((actual) => String(Math.max(1, Math.min(n, Number(actual) || 1))));
     }
   }, [n, tipoPromocion]);
   const tarifasRango = useQuery({
@@ -226,8 +230,8 @@ export function SeleccionBloqueo({
     mutationFn: () => api.post<{ pagina_senia: string; total: number; sena: number; noches: number; reservas: number }>("/api/pms/reservas/link-senia", {
       unidad_ids: sel, check_in: desde, check_out: diaSiguiente(hasta), precio_noche: precioBaseParaApi, total_estadia: totalLink,
       tipo_promocion: modoImporte === "total" ? "ninguna" : tipoPromocion,
-      noches_cobradas: modoImporte !== "total" && tipoPromocion === "noches" ? nochesCobradas : null,
-      descuento_porcentaje: modoImporte !== "total" && tipoPromocion === "descuento" ? descuentoPorcentaje : 0, adultos, menores,
+      noches_cobradas: modoImporte !== "total" && tipoPromocion === "noches" ? nochesPagables : null,
+      descuento_porcentaje: modoImporte !== "total" && tipoPromocion === "descuento" ? descuentoAplicado : 0, adultos, menores,
       edades_menores: edadesMenores.split(/[ ,]+/).filter(Boolean).map(Number), sena_porcentaje: porcentajeSena, sena_monto: parseMoney(montoSena),
       consulta_id: consultaId || null,
     }),
@@ -407,12 +411,12 @@ export function SeleccionBloqueo({
         {tarifasRango.isLoading ? <p className="mt-1 text-[10px] text-slate-300">Buscando las tarifas cargadas para estas fechas…</p> : null}
         {tarifaVariable ? <div className="mt-2 rounded-lg border border-amber-400/70 bg-amber-950/40 p-2 text-[10px] text-amber-100"><strong>Atención: cambia el precio durante la estadía o entre cabañas.</strong> El enlace usa un único precio por noche; revisá el campo y el total antes de crearlo.<ul className="mt-1 space-y-0.5">{preciosPorNoche.slice(0, 5).map((dia) => <li key={`${dia.unidad}-${dia.fecha}`}>{fechaCorta(dia.fecha)} · {dia.unidad}: {dineroExacto(dia.precio_noche_ars)}</li>)}{preciosPorNoche.length > 5 ? <li>y {preciosPorNoche.length - 5} noche(s) más</li> : null}</ul></div> : null}
         <label className="mt-2 block text-xs font-medium text-slate-100">Promoción
-          <select className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={tipoPromocion} onChange={(e) => { const next = e.target.value as "ninguna" | "noches" | "descuento"; setTipoPromocion(next); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); if (next === "noches") setNochesCobradas(Math.max(1, n - 1)); }}>
+          <select className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={tipoPromocion} onChange={(e) => { const next = e.target.value as "ninguna" | "noches" | "descuento"; setTipoPromocion(next); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); if (next === "noches") setNochesCobradas(String(Math.max(1, n - 1))); }}>
             <option value="ninguna">Sin promoción</option><option value="noches">Bonificar noches (ej. 7 por 6)</option><option value="descuento">Descuento porcentual</option>
           </select>
         </label>
-        {tipoPromocion === "noches" ? <label className="mt-2 block text-xs font-medium text-slate-100">Noches que se cobran (de {n})<input type="number" min={1} max={Math.max(1, n)} className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={nochesCobradas} onChange={(e) => { setNochesCobradas(Math.max(1, Math.min(n || 1, Number(e.target.value) || 1))); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); }} /></label> : null}
-        {tipoPromocion === "descuento" ? <label className="mt-2 block text-xs font-medium text-slate-100">Descuento (%)<input type="number" min={0} max={100} step="0.1" className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={descuentoPorcentaje} onChange={(e) => { setDescuentoPorcentaje(Math.max(0, Math.min(100, Number(e.target.value) || 0))); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); }} /></label> : null}
+        {tipoPromocion === "noches" ? <label className="mt-2 block text-xs font-medium text-slate-100">Noches que se quedan: {n} · Noches que se cobran<input type="text" inputMode="numeric" pattern="[0-9]*" className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={nochesCobradas} onChange={(e) => { setNochesCobradas(e.target.value.replace(/\D/g, "")); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); }} onBlur={() => setNochesCobradas(String(Math.max(1, Math.min(Math.max(1, n), Number(nochesCobradas) || 1))))} /></label> : null}
+        {tipoPromocion === "descuento" ? <label className="mt-2 block text-xs font-medium text-slate-100">Descuento (%)<input type="text" inputMode="decimal" className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={descuentoPorcentaje} onChange={(e) => { setDescuentoPorcentaje(e.target.value.replace(/[^\d.,]/g, "")); setModoImporte("noche"); setTotalManual(""); setSenaEditada(false); }} onBlur={() => setDescuentoPorcentaje(String(Math.max(0, Math.min(100, Number(String(descuentoPorcentaje).replace(",", ".")) || 0))))} /></label> : null}
         {tarifasFaltantes ? <p className="mt-2 rounded-lg border border-amber-400/70 bg-amber-950/40 p-2 text-[10px] text-amber-100">Hay noches sin tarifa cargada. Completá o corregí el precio por noche antes de crear el enlace.</p> : null}
         {tarifasRango.isSuccess && !preciosUnicos.length ? <p className="mt-2 text-[10px] text-slate-300">No hay una tarifa cargada para este rango; ingresá el precio acordado.</p> : null}
         <label className="mt-2 block text-xs font-medium text-slate-100">Total estadía (editable)<input inputMode="numeric" className={`${campo} !border-slate-400 !bg-slate-800 !text-white`} value={modoImporte === "total" ? totalManual : String(Math.round(totalCalculado))} onFocus={() => { if (modoImporte !== "total") { setTotalManual(String(Math.round(totalCalculado))); setModoImporte("total"); } }} onChange={(e) => { setModoImporte("total"); setTotalManual(e.target.value); setSenaEditada(false); }} /></label>
