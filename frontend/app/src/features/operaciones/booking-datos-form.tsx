@@ -238,6 +238,8 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
       setEsperaMarcarSena(false);
       setEsperaMarcarGuia(false);
       await queryClient.invalidateQueries({ queryKey: ["flujo-reserva", reserva.id] });
+      await queryClient.invalidateQueries({ queryKey: ["operaciones"] });
+      await queryClient.invalidateQueries({ queryKey: ["pms"] });
     },
   });
 
@@ -521,7 +523,10 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
                 onTelefonoGuardado={setTelefono}
                 onEnviado={() => setEsperaMarcarSena(true)}
               />
-              {esperaMarcarSena ? <Button type="button" className="w-full justify-center bg-emerald-700 text-white" disabled={marcarEnviado.isPending} onClick={() => marcarEnviado.mutate("solicitud_sena")}>Ya envié la solicitud de seña</Button> : null}
+              {esperaMarcarSena ? <>
+                <p className="text-xs text-app-muted">Después de tocar Enviar en WhatsApp, volvé acá y confirmalo. WhatsApp Web no le avisa al PMS cuándo se mandó.</p>
+                <Button type="button" className="w-full justify-center bg-emerald-700 text-white" disabled={marcarEnviado.isPending} onClick={() => marcarEnviado.mutate("solicitud_sena")}>{marcarEnviado.isPending ? "Actualizando calendario…" : "Confirmar envío · pasar a naranja"}</Button>
+              </> : null}
               {marcarEnviado.isError ? <p role="alert" className="text-xs text-red-700">No pude guardar el estado del mensaje.</p> : null}
             </>
           )}
