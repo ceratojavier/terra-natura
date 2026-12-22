@@ -90,6 +90,9 @@ export function BookingReservaAlertaModal() {
           huesped_telefono: datos.telefono || undefined,
           precio_usd: datos.total_usd || undefined,
           comision_usd: datos.comision_usd || undefined,
+          cotizacion_usd_ars: fx.data?.ok ? fx.data.valor : undefined,
+          cotizacion_fuente: fx.data?.fuente,
+          cotizacion_fecha: fx.data?.fecha,
           adultos: datos.adultos ?? undefined,
           menores: datos.menores ?? undefined,
           personas: datos.adultos != null || datos.menores != null ? (datos.adultos || 0) + (datos.menores || 0) : undefined,
@@ -122,6 +125,7 @@ export function BookingReservaAlertaModal() {
         huesped_nombre: nombre.trim() || undefined,
         huesped_telefono: telefono.trim() || undefined,
         precio_usd: montoUsd,
+        comision_usd: reserva.comision_usd ?? undefined,
         personas: reserva.personas || undefined,
         adultos: reserva.adultos ?? undefined,
         menores: reserva.menores ?? undefined,
@@ -129,7 +133,7 @@ export function BookingReservaAlertaModal() {
         cotizacion_fuente: fx.data.fuente,
         cotizacion_fecha: fx.data.fecha,
       });
-      const salida = await api.get<MensajeBooking>(`/api/reservas/${encodeURIComponent(reserva.id)}/mensaje-booking?ia=false`);
+      const salida = await api.get<MensajeBooking>(`/api/reservas/${encodeURIComponent(reserva.id)}/mensaje-booking?ia=true`);
       if (!salida.mensaje?.texto) throw new Error(salida.mensaje?.error || "No pude preparar el mensaje.");
       return salida.mensaje.texto;
     },

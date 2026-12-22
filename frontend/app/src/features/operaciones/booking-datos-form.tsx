@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, ClipboardPaste, ExternalLink, FileUp, LoaderCircle, Save, Sparkles } from "lucide-react";
+import { Banknote, ClipboardPaste, ExternalLink, FileUp, LoaderCircle, Save, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, apiClientes } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -95,6 +95,7 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
   const [pdfBookingSeleccionado, setPdfBookingSeleccionado] = useState<File | null>(null);
   const pdfBookingRef = useRef<HTMLInputElement>(null);
   const [esperaMarcarSena, setEsperaMarcarSena] = useState(false);
+  const [bookingEnVentana, setBookingEnVentana] = useState(false);
   const [esperaMarcarGuia, setEsperaMarcarGuia] = useState(false);
   const cotizacionActual = useQuery({
     queryKey: ["booking-cotizacion-actual", reserva.id],
@@ -309,10 +310,11 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
             }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <a href={linkExtranet} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-app-border bg-app-surface px-3 text-sm font-bold text-app-accent-blue hover:bg-app-surface-2">
+            <Button type="button" variant="outline" onClick={() => setBookingEnVentana(true)}>
               <ExternalLink className="h-4 w-4" aria-hidden />
-              Abrir reserva en Booking · {reserva.booking_reservation_id}
-            </a>
+              Abrir en ventana de la app
+            </Button>
+            <a href={linkExtranet} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center rounded-xl border border-app-border bg-app-surface px-3 text-sm font-bold text-app-accent-blue hover:bg-app-surface-2">Abrir en pestaña</a>
             <Button type="button" variant="outline" onClick={() => pdfBookingRef.current?.click()} disabled={leerPdfBooking.isPending}>
               <FileUp className="h-4 w-4" aria-hidden />
               {pdfBookingSeleccionado ? "Cambiar PDF" : "Adjuntar PDF"}
@@ -325,6 +327,21 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
           <p className="mt-2 text-xs text-app-muted">Abrí la ficha de Booking, tocá «Imprimir esta página» y guardá el PDF. Volvé acá, adjuntalo y tocá «Cargar datos de reserva Booking». Revisá y guardá los datos; después prepará el mensaje para el huésped.</p>
           {pdfBookingSeleccionado && <p className="mt-1 text-xs font-semibold text-app-text" role="status">PDF adjunto: {pdfBookingSeleccionado.name}</p>}
           {leerPdfBooking.isError && <p className="mt-2 text-xs font-semibold text-red-700" role="alert">{leerPdfBooking.error instanceof Error ? leerPdfBooking.error.message : "No pude leer ese PDF."}</p>}
+          {bookingEnVentana && (
+            <div className="fixed inset-0 z-[140] grid place-items-center bg-slate-950/70 p-2 sm:p-5" role="dialog" aria-modal="true" aria-label="Reserva de Booking">
+              <section className="flex h-[96dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-app-border bg-app-surface shadow-2xl">
+                <header className="flex items-center justify-between gap-3 border-b border-app-border px-3 py-2">
+                  <strong className="text-sm">Reserva de Booking · {reserva.booking_reservation_id}</strong>
+                  <div className="flex items-center gap-2">
+                    <a href={linkExtranet} target="_blank" rel="noopener" className="rounded-lg border border-app-border px-3 py-2 text-xs font-bold">Abrir en pestaña</a>
+                    <button type="button" onClick={() => setBookingEnVentana(false)} className="rounded-lg p-2 hover:bg-app-surface-2" aria-label="Cerrar Booking"><X className="size-4" /></button>
+                  </div>
+                </header>
+                <p className="m-0 border-b border-app-border bg-app-surface-2 px-3 py-1.5 text-xs text-app-muted">Si Booking bloquea la vista integrada, usá «Abrir en pestaña»; la sesión segura depende de tu navegador.</p>
+                <iframe src={linkExtranet} title={`Reserva Booking ${reserva.booking_reservation_id}`} className="min-h-0 flex-1 border-0 bg-white" allow="clipboard-read; clipboard-write" />
+              </section>
+            </div>
+          )}
           {resultadoPdfBooking && <p className="mt-2 text-xs font-semibold text-app-text" role="status">{resultadoPdfBooking}</p>}
           <p className="text-xs text-app-muted">En Booking, copiá el bloque «Datos de la reserva» (incluí el teléfono si lo mostrás) y pegalo acá. Terra Natura completa los campos que reconoce; revisalos antes de guardar.</p>
           <div className="mt-2 flex flex-wrap gap-2">
