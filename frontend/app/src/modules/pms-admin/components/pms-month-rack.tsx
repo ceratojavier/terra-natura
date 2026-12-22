@@ -300,6 +300,8 @@ function movimientosTipo(r: RackReserva, tipo: "seña" | "saldo"): Array<{ monto
 function colorPago(r: RackReserva, falta: number, visualTheme: "default" | "v0" = "default"): string {
   if (visualTheme === "v0") return estilosBarraV0(r, falta);
   if (r.estado === "cancelada" || r.estado === "reprogramar" || r.estado === "no_show") return "border-slate-400 bg-slate-500 text-white";
+  const tieneSenaConFecha = movimientosTipo(r, "seña").some((p) => Number(p.monto || 0) > 0 && Boolean(p.fecha));
+  if (tieneSenaConFecha && falta > 0.01) return "border-emerald-200 bg-emerald-700 text-white";
   const solicitudBookingEnviada = Boolean(
     r.booking_reservation_id && r.datos_extra?.flujo_reserva?.solicitud_sena_enviada_en,
   );

@@ -4,10 +4,13 @@ export type V0EstadoFiltro = "Todas" | "pending" | "deposit" | "paid" | "staying
 
 export function clasificarReservaV0(r: RackReserva): Exclude<V0EstadoFiltro, "Todas"> {
   if (r.estado === "cancelada" || r.estado === "reprogramar" || r.estado === "no_show") return "blocked";
-  if (r.estado === "pre_reserva" || r.estado === "pendiente_pago") return "pending";
   const total = Number(r.folio?.total ?? r.precio_total ?? 0);
   const falta = Number(r.folio?.saldo ?? r.saldo_pendiente ?? 0);
   const cobrado = Number(r.folio?.cobrado ?? 0);
+  const senaConFecha = (r.folio?.movimientos || []).some((m) => {
+    const tipo = (m.tipo || "").toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return ["sena", "senia"].includes(tipo) && Number(m.monto || 0) > 0 && Boolean(m.fecha);
+  });
   const hoy = new Date().toLocaleDateString("en-CA");
   const hospedado =
     r.check_in.slice(0, 10) <= hoy &&
@@ -15,6 +18,10 @@ export function clasificarReservaV0(r: RackReserva): Exclude<V0EstadoFiltro, "To
     (r.estado === "ocupada" || r.estado === "checkin_hecho" || r.estado === "checkout_pendiente");
   if (hospedado) return "staying";
   if (falta <= 0.01 && total > 0) return "paid";
+  // Un cobro de seña registrado con fecha prevalece sobre el estado pendiente
+  // que pudiera conservar la reserva mientras el huésped completa su formulario.
+  if (senaConFecha) return "deposit";
+  if (r.estado === "pre_reserva" || r.estado === "pendiente_pago") return "pending";
   if (cobrado > 0) return "deposit";
   return "pending";
 }
