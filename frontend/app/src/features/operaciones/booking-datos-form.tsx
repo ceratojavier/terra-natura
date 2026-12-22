@@ -523,6 +523,17 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
                 onTelefonoGuardado={setTelefono}
                 onAbierto={() => setEsperaMarcarSena(true)}
               />
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-center"
+                onClick={() => {
+                  marcarEnviado.reset();
+                  setEsperaMarcarSena(true);
+                }}
+              >
+                Ya lo envié antes · registrar envío sin reenviar
+              </Button>
             </>
           )}
         </div>
@@ -537,8 +548,8 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="booking-wa-confirm-title" className="text-base font-bold text-app-text">¿Ya enviaste los datos de la seña?</h2>
-                <p className="mt-2 text-sm text-app-muted">WhatsApp Business se abrió con el mensaje listo. Después de tocar Enviar en WhatsApp, confirmalo acá para que la reserva pase a naranja y quede pendiente de pago.</p>
+                <h2 id="booking-wa-confirm-title" className="text-base font-bold text-app-text">Registrar envío de datos de seña</h2>
+                <p className="mt-2 text-sm text-app-muted">Si ya mandaste el mensaje por WhatsApp, confirmalo acá. Esto no abre WhatsApp ni vuelve a enviar el mensaje: solo pasa la reserva a naranja y la deja pendiente de pago.</p>
               </div>
               <button type="button" aria-label="Cerrar" onClick={() => setEsperaMarcarSena(false)} className="rounded-lg p-1 text-app-muted hover:bg-app-surface-2"><X className="h-5 w-5" /></button>
             </div>
