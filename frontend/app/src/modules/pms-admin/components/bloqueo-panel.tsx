@@ -130,7 +130,7 @@ export function SeleccionBloqueo({
   const [porcentajeSena, setPorcentajeSena] = useState(50);
   const [montoSena, setMontoSena] = useState("");
   const [senaEditada, setSenaEditada] = useState(false);
-  const [enlaceCreado, setEnlaceCreado] = useState<{ pagina_senia: string; total: number; sena: number; noches: number; reservas: number } | null>(null);
+  const [enlaceCreado, setEnlaceCreado] = useState<{ reserva_id?: string; pagina_senia: string; total: number; sena: number; noches: number; reservas: number } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [envioLinkMensaje, setEnvioLinkMensaje] = useState("");
   const [waFallback, setWaFallback] = useState<string | null>(null);
@@ -227,7 +227,7 @@ export function SeleccionBloqueo({
     if (!senaEditada) setMontoSena(String(Math.round(totalLink * porcentajeSena / 100)));
   }, [totalLink, porcentajeSena, senaEditada]);
   const linkReserva = useMutation({
-    mutationFn: () => api.post<{ pagina_senia: string; total: number; sena: number; noches: number; reservas: number }>("/api/pms/reservas/link-senia", {
+    mutationFn: () => api.post<{ reserva_id: string; pagina_senia: string; total: number; sena: number; noches: number; reservas: number }>("/api/pms/reservas/link-senia", {
       unidad_ids: sel, check_in: desde, check_out: diaSiguiente(hasta), precio_noche: precioBaseParaApi, total_estadia: totalLink,
       tipo_promocion: modoImporte === "total" ? "ninguna" : tipoPromocion,
       noches_cobradas: modoImporte !== "total" && tipoPromocion === "noches" ? nochesPagables : null,
@@ -242,10 +242,11 @@ export function SeleccionBloqueo({
       texto: `Hola${nombre ? ` ${nombre.split(" ")[0]}` : ""}, completá tus datos de la estadía y adjuntá el comprobante de la seña en este formulario: ${enlaceCreado?.pagina_senia}`,
       fotos: false,
     }),
-    onSuccess: (resultado) => {
+    onSuccess: async (resultado) => {
       if (resultado.enviado) {
         setEnvioLinkMensaje("Formulario enviado por WhatsApp y guardado en esta conversación.");
         setWaFallback(null);
+        if (enlaceCreado?.reserva_id) await api.post(`/api/reservas/${encodeURIComponent(enlaceCreado.reserva_id)}/flujo-reserva/marcar`, { etapa: "formulario" });
       } else {
         setEnvioLinkMensaje(resultado.motivo || "El programa no pudo enviarlo directamente; abrí WhatsApp para terminar el envío.");
         setWaFallback(resultado.wa_link || null);
@@ -258,6 +259,13 @@ export function SeleccionBloqueo({
         setWaFallback(`${base}?text=${encodeURIComponent(`Hola${nombre ? ` ${nombre.split(" ")[0]}` : ""}, completá tus datos de la estadía y adjuntá el comprobante de la seña en este formulario: ${enlaceCreado.pagina_senia}`)}`);
       }
     },
+  });
+  const marcarFormularioEnviado = useMutation({
+    mutationFn: () => {
+      if (!enlaceCreado?.reserva_id) throw new Error("No encontré la reserva de este enlace.");
+      return api.post(`/api/reservas/${encodeURIComponent(enlaceCreado.reserva_id)}/flujo-reserva/marcar`, { etapa: "formulario" });
+    },
+    onSuccess: () => { setEnvioLinkMensaje("Enlace marcado como enviado. Te avisaré mientras falten los datos del huésped."); setWaFallback(null); },
   });
   const enlaceVistaPrevia = enlaceCreado ? (() => {
     try {
@@ -394,7 +402,7 @@ export function SeleccionBloqueo({
             <button type="button" disabled={!consultaId || enviarLink.isPending} className="tn-admin-btn-primary inline-flex items-center justify-center gap-1.5 disabled:opacity-50" onClick={() => { setEnvioLinkMensaje(""); setWaFallback(null); enviarLink.mutate(); }}><MessageCircle className="h-4 w-4" />{enviarLink.isPending ? "Enviando…" : "Enviar por WhatsApp"}</button>
           </div>
           {!consultaId ? <p className="text-[11px] text-amber-800">No hay una conversación seleccionada. Copiá el enlace para compartirlo.</p> : null}
-          {envioLinkMensaje ? <p role="status" className="rounded-lg bg-slate-100 p-2 text-xs text-slate-700">{envioLinkMensaje}{waFallback ? <> <a className="font-semibold text-emerald-800 underline" target="_blank" rel="noreferrer" href={waFallback}>Abrir WhatsApp</a></> : null}</p> : null}
+          {envioLinkMensaje ? <div role="status" className="space-y-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-700"><p className="m-0">{envioLinkMensaje}{waFallback ? <> <a className="font-semibold text-emerald-800 underline" target="_blank" rel="noreferrer" href={waFallback}>Abrir WhatsApp</a></> : null}</p>{waFallback ? <button type="button" disabled={marcarFormularioEnviado.isPending} onClick={() => marcarFormularioEnviado.mutate()} className="rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-sky-900">Ya lo envié · avisarme si faltan los datos</button> : null}{marcarFormularioEnviado.isError ? <p role="alert" className="m-0 text-rose-700">No pude registrar el envío del enlace.</p> : null}</div> : null}
           <a className="tn-admin-btn-secondary inline-flex w-full items-center justify-center gap-1.5" target="_blank" rel="noreferrer" href={enlaceVistaPrevia}><ExternalLink className="h-4 w-4" />Ver formulario como huésped</a>
           <button type="button" className="tn-admin-btn-secondary w-full" onClick={onCerrar}>Cerrar</button>
         </div>
