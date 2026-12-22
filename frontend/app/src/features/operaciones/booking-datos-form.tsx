@@ -521,17 +521,37 @@ export function BookingDatosForm({ reserva, prepararGuiaAlAbrir = false }: { res
                 bookingId={reserva.booking_reservation_id}
                 nombre={nombre}
                 onTelefonoGuardado={setTelefono}
-                onEnviado={() => setEsperaMarcarSena(true)}
+                onAbierto={() => setEsperaMarcarSena(true)}
               />
-              {esperaMarcarSena ? <>
-                <p className="text-xs text-app-muted">Después de tocar Enviar en WhatsApp, volvé acá y confirmalo. WhatsApp Web no le avisa al PMS cuándo se mandó.</p>
-                <Button type="button" className="w-full justify-center bg-emerald-700 text-white" disabled={marcarEnviado.isPending} onClick={() => marcarEnviado.mutate("solicitud_sena")}>{marcarEnviado.isPending ? "Actualizando calendario…" : "Confirmar envío · pasar a naranja"}</Button>
-              </> : null}
-              {marcarEnviado.isError ? <p role="alert" className="text-xs text-red-700">No pude guardar el estado del mensaje.</p> : null}
             </>
           )}
         </div>
       )}
+      {esperaMarcarSena ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="presentation">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-wa-confirm-title"
+            className="w-full max-w-md rounded-2xl border border-app-border bg-app-surface p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="booking-wa-confirm-title" className="text-base font-bold text-app-text">¿Ya enviaste los datos de la seña?</h2>
+                <p className="mt-2 text-sm text-app-muted">WhatsApp Business se abrió con el mensaje listo. Después de tocar Enviar en WhatsApp, confirmalo acá para que la reserva pase a naranja y quede pendiente de pago.</p>
+              </div>
+              <button type="button" aria-label="Cerrar" onClick={() => setEsperaMarcarSena(false)} className="rounded-lg p-1 text-app-muted hover:bg-app-surface-2"><X className="h-5 w-5" /></button>
+            </div>
+            {marcarEnviado.isError ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-800">No pude guardar el envío. Revisá la conexión e intentá confirmar otra vez.</p> : null}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setEsperaMarcarSena(false)} disabled={marcarEnviado.isPending}>Todavía no lo envié</Button>
+              <Button type="button" className="justify-center bg-emerald-700 text-white" disabled={marcarEnviado.isPending} onClick={() => marcarEnviado.mutate("solicitud_sena")}>
+                {marcarEnviado.isPending ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Guardando envío…</> : "Sí, ya lo envié · pasar a naranja"}
+              </Button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }

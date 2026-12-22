@@ -235,6 +235,7 @@ export function BotonesWhatsApp({
   bookingId,
   nombre,
   onTelefonoGuardado,
+  onAbierto,
   onEnviado,
 }: {
   texto: string;
@@ -243,6 +244,7 @@ export function BotonesWhatsApp({
   bookingId?: string | null;
   nombre?: string | null;
   onTelefonoGuardado?: (telefono: string) => void;
+  onAbierto?: (telefono: string) => void;
   onEnviado?: (telefono: string) => void;
 }) {
   const qc = useQueryClient();
@@ -273,6 +275,7 @@ export function BotonesWhatsApp({
   const enviar = async () => {
     if (!numero || enviando) return;
     window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    onAbierto?.(tel.trim());
     void navigator.clipboard?.writeText(texto).catch(() => undefined);
     setEnviando(true);
     setAviso("");
