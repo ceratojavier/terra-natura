@@ -124,23 +124,33 @@ async function openDetail(card) {
 function bindCard() {
   const labels = [...document.querySelectorAll("body *")].filter((node) => node.children.length === 0 && node.textContent?.trim() === "Saldos a cobrar hoy");
   labels.forEach((label) => {
-    if (label.dataset.tnSaldosBound) return;
     let summary = label.parentElement;
-    for (let depth = 0; depth < 8 && summary; depth += 1, summary = summary.parentElement) {
-      const text = summary.textContent || "";
-      if (/\$\s?[\d.]+/.test(text) && /reserva\(s\)/.test(text)) break;
+    let summaryText = "";
+    for (let depth = 0; depth < 14 && summary; depth += 1, summary = summary.parentElement) {
+      const text = (summary.textContent || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ");
+      if (/\$\s*[\d.,]+/.test(text) && /\d+\s+reserva\(s\)/i.test(text)) {
+        summaryText = text;
+        break;
+      }
     }
-    const text = summary?.textContent || "";
-    const total = text.match(/\$\s?([\d.]+)/)?.[1]?.replaceAll(".", "") || "0";
-    const count = text.match(/(\d+)\s+reserva\(s\)/)?.[1] || "0";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "tn-sh-trigger";
-    button.textContent = "Ver qué compone el saldo";
+    const totalText = summaryText.match(/\$\s*([\d.,]+)/)?.[1] || "0";
+    const total = totalText.replace(/\./g, "").replace(",", ".");
+    const count = summaryText.match(/(\d+)\s+reserva\(s\)/i)?.[1] || "0";
+    let button = label.parentElement?.querySelector(":scope > .tn-sh-trigger");
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "tn-sh-trigger";
+      button.textContent = "Ver qué compone el saldo";
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void openDetail({ dataset: { tnTotal: button.dataset.tnTotal || "0", tnCount: button.dataset.tnCount || "0" } });
+      });
+      label.insertAdjacentElement("afterend", button);
+    }
+    button.dataset.tnTotal = total;
+    button.dataset.tnCount = count;
     button.setAttribute("aria-label", `Ver las ${count} reservas que suman ${money(total)} pendientes hoy`);
-    button.addEventListener("click", (event) => { event.stopPropagation(); void openDetail({ dataset: { tnTotal: total, tnCount: count } }); });
-    label.insertAdjacentElement("afterend", button);
-    label.dataset.tnSaldosBound = "1";
   });
 }
 
