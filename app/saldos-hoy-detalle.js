@@ -124,25 +124,23 @@ async function openDetail(card) {
 function bindCard() {
   const labels = [...document.querySelectorAll("body *")].filter((node) => node.children.length === 0 && node.textContent?.trim() === "Saldos a cobrar hoy");
   labels.forEach((label) => {
-    let card = label.parentElement;
-    for (let depth = 0; depth < 6 && card; depth += 1, card = card.parentElement) {
-      const text = card.textContent || "";
+    if (label.dataset.tnSaldosBound) return;
+    let summary = label.parentElement;
+    for (let depth = 0; depth < 8 && summary; depth += 1, summary = summary.parentElement) {
+      const text = summary.textContent || "";
       if (/\$\s?[\d.]+/.test(text) && /reserva\(s\)/.test(text)) break;
     }
-    if (!card) return;
-    const text = card.textContent || "";
+    const text = summary?.textContent || "";
     const total = text.match(/\$\s?([\d.]+)/)?.[1]?.replaceAll(".", "") || "0";
     const count = text.match(/(\d+)\s+reserva\(s\)/)?.[1] || "0";
-    card.dataset.tnTotal = total;
-    card.dataset.tnCount = count;
-    if (card.querySelector(":scope > .tn-sh-trigger")) return;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "tn-sh-trigger";
     button.textContent = "Ver qué compone el saldo";
     button.setAttribute("aria-label", `Ver las ${count} reservas que suman ${money(total)} pendientes hoy`);
-    button.addEventListener("click", (event) => { event.stopPropagation(); void openDetail(card); });
-    card.append(button);
+    button.addEventListener("click", (event) => { event.stopPropagation(); void openDetail({ dataset: { tnTotal: total, tnCount: count } }); });
+    label.insertAdjacentElement("afterend", button);
+    label.dataset.tnSaldosBound = "1";
   });
 }
 
