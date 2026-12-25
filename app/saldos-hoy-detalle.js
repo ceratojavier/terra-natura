@@ -1,4 +1,4 @@
-import { i as api } from "./assets/client-BNKo07qo.js";
+import { r as api } from "./assets/client-BNKo07qo.js";
 
 let dialog = null;
 let opening = false;
@@ -43,6 +43,38 @@ function reservationsFrom(data) {
     }
   }
   return [];
+}
+
+function reservationTotal(data) {
+  const queue = [data];
+  const seen = new Set();
+  while (queue.length) {
+    const current = queue.shift();
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+    if (Array.isArray(current)) continue;
+    const total = Number(current.total ?? current.total_count ?? current.cantidad_total);
+    if (Number.isFinite(total) && total >= 0) return total;
+    for (const key of ["data", "payload", "result", "response"]) {
+      if (current[key] && typeof current[key] === "object") queue.push(current[key]);
+    }
+  }
+  return null;
+}
+
+async function loadReservations(today) {
+  const pageSize = 500;
+  const all = [];
+  let expected = null;
+  for (let offset = 0; offset < (expected ?? pageSize); offset += pageSize) {
+    const params = new URLSearchParams({ hasta: today, limite: String(pageSize), offset: String(offset) });
+    const data = await api.getLong(`/api/pms/reservas?${params}`, 120000);
+    const page = reservationsFrom(data);
+    if (expected == null) expected = reservationTotal(data);
+    all.push(...page);
+    if (!page.length || page.length < pageSize || expected == null || all.length >= expected) break;
+  }
+  return all;
 }
 
 function checkInReached(item, today) {
@@ -99,7 +131,11 @@ function showDialog(total, count, reservations, state = "loading") {
   header.append(title, x);
   const totalNode = document.createElement("div");
   totalNode.className = "tn-sh-total";
-  totalNode.textContent = `${money(total)} · ${count} reserva(s)`;
+  totalNode.textContent = state === "loading"
+    ? "Calculando saldos exigibles…"
+    : state === "error"
+      ? "Total sin verificar"
+      : `${money(total)} · ${count} reserva(s)`;
   const list = document.createElement("div");
   list.className = "tn-sh-list";
   if (state === "loading") {
@@ -152,18 +188,16 @@ function showDialog(total, count, reservations, state = "loading") {
 async function openDetail(card) {
   if (opening) return;
   opening = true;
-  const total = Number(card.dataset.tnTotal || 0);
-  const count = Number(card.dataset.tnCount || 0);
-  showDialog(total, count, [], "loading");
+  showDialog(0, 0, [], "loading");
   try {
     const today = todayAr();
-    const data = await api.get(`/api/pms/reservas?hasta=${today}&limite=300`);
-    const items = reservationsFrom(data);
+    const items = await loadReservations(today);
     const due = items.filter((item) => checkInReached(item, today) && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
-    showDialog(total, count, due, "ready");
+    const total = due.reduce((sum, item) => sum + balance(item), 0);
+    showDialog(total, due.length, due, "ready");
   } catch (error) {
     console.warn("No se pudo cargar el detalle de saldos de hoy.", error);
-    showDialog(total, count, [], "error");
+    showDialog(0, 0, [], "error");
   } finally {
     opening = false;
   }
@@ -172,19 +206,11 @@ async function openDetail(card) {
 function bindCard() {
   const labels = [...document.querySelectorAll("body *")].filter((node) => node.children.length === 0 && node.textContent?.trim() === "Saldos a cobrar hoy");
   labels.forEach((label) => {
-    let summary = label.parentElement;
-    let summaryText = "";
-    for (let depth = 0; depth < 14 && summary; depth += 1, summary = summary.parentElement) {
-      const text = (summary.textContent || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ");
-      if (/\$\s*[\d.,]+/.test(text) && /\d+\s+reserva\(s\)/i.test(text)) {
-        summaryText = text;
-        break;
-      }
-    }
-    const totals = [...summaryText.matchAll(/\$\s*([\d.,]+)/g)];
-    const totalText = totals[0]?.[1] || "0";
-    const total = totalText.replace(/\./g, "").replace(",", ".");
-    const count = summaryText.match(/(\d+)\s+reserva\(s\)/i)?.[1] || "0";
+    const cardContent = label.parentElement;
+    const valueText = cardContent?.children?.[1]?.textContent?.trim() || "0";
+    const subText = cardContent?.children?.[2]?.textContent || "";
+    const total = String(numeric(valueText));
+    const count = subText.match(/(\d+)\s+reserva\(s\)/i)?.[1] || "0";
     let button = label.parentElement?.querySelector(":scope > .tn-sh-trigger");
     if (!button) {
       button = document.createElement("button");
@@ -193,7 +219,7 @@ function bindCard() {
       button.textContent = "Ver saldos exigibles";
       button.addEventListener("click", (event) => {
         event.stopPropagation();
-        void openDetail({ dataset: { tnTotal: button.dataset.tnTotal || "0", tnCount: button.dataset.tnCount || "0" } });
+        void openDetail(button);
       });
       label.insertAdjacentElement("afterend", button);
     }
