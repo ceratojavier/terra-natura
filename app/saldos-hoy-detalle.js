@@ -8,6 +8,11 @@ const todayAr = () => {
   const part = (type) => parts.find((item) => item.type === type)?.value || "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 };
+const argentinaClock = () => {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Argentina/Cordoba", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const part = (type) => Number(parts.find((item) => item.type === type)?.value || 0);
+  return part("hour") * 60 + part("minute");
+};
 const money = (value) => Number(value || 0).toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 const numeric = (value) => {
   if (typeof value === "number") return value;
@@ -23,18 +28,32 @@ const balance = (item) => {
 const dateOnly = (value) => String(value || "").trim().slice(0, 10);
 
 function reservationsFrom(data) {
-  if (Array.isArray(data)) return data;
-  for (const key of ["items", "reservas", "data", "results"]) {
-    if (Array.isArray(data?.[key])) return data[key];
-  }
-  for (const key of ["data", "result", "payload"]) {
-    const nested = data?.[key];
-    if (nested && nested !== data) {
-      const found = reservationsFrom(nested);
-      if (found.length) return found;
+  const queue = [data];
+  const seen = new Set();
+  while (queue.length) {
+    const current = queue.shift();
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+    if (Array.isArray(current)) return current;
+    for (const key of ["items", "reservas", "rows", "results", "registros"]) {
+      if (Array.isArray(current[key])) return current[key];
+    }
+    for (const key of ["data", "payload", "result", "response"]) {
+      if (current[key] && typeof current[key] === "object") queue.push(current[key]);
     }
   }
   return [];
+}
+
+function checkInReached(item, today) {
+  const rawDate = item.check_in || item.fecha_ingreso || item.fecha_entrada || item.ingreso;
+  const date = dateOnly(rawDate);
+  if (!date || date > today) return false;
+  if (date < today) return true;
+  const rawTime = item.check_in_time ?? item.checkin_time ?? item.hora_check_in ?? item.check_in_hora ?? item.hora_ingreso ?? item.ingreso_hora ?? item.hora_entrada;
+  const match = String(rawTime ?? "12:00").match(/(?:^|\D)(\d{1,2})(?:\s*[:.]\s*(\d{1,2}))?/);
+  const dueAt = match ? Number(match[1]) * 60 + Number(match[2] || 0) : 12 * 60;
+  return argentinaClock() >= dueAt;
 }
 
 function ensureStyles() {
@@ -70,7 +89,7 @@ function showDialog(total, count, reservations, state = "loading") {
   const header = document.createElement("header");
   header.className = "tn-sh-head";
   const title = document.createElement("div");
-  title.innerHTML = `<h2>Saldos a cobrar hoy</h2><p>Reservas que ingresan hoy y todavía tienen un saldo pendiente.</p>`;
+  title.innerHTML = `<h2>Saldos exigibles por ingreso</h2><p>El saldo se exige cuando llega el día y la hora de ingreso a la cabaña.</p>`;
   const x = document.createElement("button");
   x.type = "button";
   x.className = "tn-sh-x";
@@ -138,9 +157,9 @@ async function openDetail(card) {
   showDialog(total, count, [], "loading");
   try {
     const today = todayAr();
-    const data = await api.get(`/api/pms/reservas?desde=${today}&hasta=${today}&limite=300`);
+    const data = await api.get(`/api/pms/reservas?hasta=${today}&limite=300`);
     const items = reservationsFrom(data);
-    const due = items.filter((item) => dateOnly(item.check_in || item.fecha_ingreso) === today && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
+    const due = items.filter((item) => checkInReached(item, today) && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
     showDialog(total, count, due, "ready");
   } catch (error) {
     console.warn("No se pudo cargar el detalle de saldos de hoy.", error);
@@ -163,7 +182,7 @@ function bindCard() {
       }
     }
     const totals = [...summaryText.matchAll(/\$\s*([\d.,]+)/g)];
-    const totalText = totals.at(-1)?.[1] || "0";
+    const totalText = totals[0]?.[1] || "0";
     const total = totalText.replace(/\./g, "").replace(",", ".");
     const count = summaryText.match(/(\d+)\s+reserva\(s\)/i)?.[1] || "0";
     let button = label.parentElement?.querySelector(":scope > .tn-sh-trigger");
@@ -171,7 +190,7 @@ function bindCard() {
       button = document.createElement("button");
       button.type = "button";
       button.className = "tn-sh-trigger";
-      button.textContent = "Ver qué compone el saldo";
+      button.textContent = "Ver saldos exigibles";
       button.addEventListener("click", (event) => {
         event.stopPropagation();
         void openDetail({ dataset: { tnTotal: button.dataset.tnTotal || "0", tnCount: button.dataset.tnCount || "0" } });
@@ -180,7 +199,7 @@ function bindCard() {
     }
     button.dataset.tnTotal = total;
     button.dataset.tnCount = count;
-    button.setAttribute("aria-label", `Ver las ${count} reservas que suman ${money(total)} pendientes hoy`);
+    button.setAttribute("aria-label", `Ver las ${count} reservas que suman ${money(total)} con saldo exigible por ingreso`);
   });
 }
 
