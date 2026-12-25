@@ -62,17 +62,24 @@ function reservationTotal(data) {
   return null;
 }
 
-async function loadReservations(today) {
+async function loadReservations() {
   const pageSize = 500;
   const all = [];
   let expected = null;
-  for (let offset = 0; offset < (expected ?? pageSize); offset += pageSize) {
-    const params = new URLSearchParams({ hasta: today, limite: String(pageSize), offset: String(offset) });
+  const signatures = new Set();
+  for (let offset = 0, pageNumber = 0; pageNumber < 20; offset += pageSize, pageNumber += 1) {
+    // The API requires desde and hasta together. Load pages without date filters;
+    // check-in timing is filtered locally below.
+    const params = new URLSearchParams({ limite: String(pageSize), offset: String(offset) });
     const data = await api.getLong(`/api/pms/reservas?${params}`, 120000);
     const page = reservationsFrom(data);
     if (expected == null) expected = reservationTotal(data);
+    if (!page.length) break;
+    const signature = JSON.stringify(page.map((item) => item.id || item.reserva_id || item.codigo_reserva || item));
+    if (signatures.has(signature)) break;
+    signatures.add(signature);
     all.push(...page);
-    if (!page.length || page.length < pageSize || expected == null || all.length >= expected) break;
+    if ((expected != null && all.length >= expected) || page.length < pageSize) break;
   }
   return all;
 }
@@ -191,7 +198,7 @@ async function openDetail(card) {
   showDialog(0, 0, [], "loading");
   try {
     const today = todayAr();
-    const items = await loadReservations(today);
+    const items = await loadReservations();
     const due = items.filter((item) => checkInReached(item, today) && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
     const total = due.reduce((sum, item) => sum + balance(item), 0);
     showDialog(total, due.length, due, "ready");
