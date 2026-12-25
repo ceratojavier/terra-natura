@@ -3,10 +3,39 @@ import { i as api } from "./assets/client-BNKo07qo.js";
 let dialog = null;
 let opening = false;
 
-const todayAr = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(new Date());
+const todayAr = () => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Cordoba", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type) => parts.find((item) => item.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
 const money = (value) => Number(value || 0).toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
-const balance = (item) => Math.max(0, Number(item?.folio?.saldo ?? item?.saldo_pendiente ?? item?.saldo_monto ?? item?.saldo ?? 0));
-const dateOnly = (value) => String(value || "").slice(0, 10);
+const numeric = (value) => {
+  if (typeof value === "number") return value;
+  const raw = String(value ?? "").trim().replace(/[^\d,.-]/g, "");
+  if (!raw) return 0;
+  return raw.includes(",") ? Number(raw.replace(/\./g, "").replace(",", ".")) : Number(raw.replace(/\.(?=\d{3}(?:\D|$))/g, ""));
+};
+const balance = (item) => {
+  const current = item?.folio?.saldo ?? item?.saldo_pendiente ?? item?.saldo_monto ?? item?.saldo;
+  const due = current == null ? Math.max(0, numeric(item?.folio?.total ?? item?.precio_total) - numeric(item?.folio?.cobrado)) : numeric(current);
+  return Math.max(0, due);
+};
+const dateOnly = (value) => String(value || "").trim().slice(0, 10);
+
+function reservationsFrom(data) {
+  if (Array.isArray(data)) return data;
+  for (const key of ["items", "reservas", "data", "results"]) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+  for (const key of ["data", "result", "payload"]) {
+    const nested = data?.[key];
+    if (nested && nested !== data) {
+      const found = reservationsFrom(nested);
+      if (found.length) return found;
+    }
+  }
+  return [];
+}
 
 function ensureStyles() {
   if (document.getElementById("tn-saldos-hoy-style")) return;
@@ -110,8 +139,8 @@ async function openDetail(card) {
   try {
     const today = todayAr();
     const data = await api.get(`/api/pms/reservas?desde=${today}&hasta=${today}&limite=300`);
-    const items = Array.isArray(data?.items) ? data.items : Array.isArray(data?.reservas) ? data.reservas : Array.isArray(data) ? data : [];
-    const due = items.filter((item) => dateOnly(item.check_in) === today && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
+    const items = reservationsFrom(data);
+    const due = items.filter((item) => dateOnly(item.check_in || item.fecha_ingreso) === today && balance(item) > 0 && !["cancelada", "cancelado", "anulada", "anulado"].includes(String(item.estado || "").toLowerCase()));
     showDialog(total, count, due, "ready");
   } catch (error) {
     console.warn("No se pudo cargar el detalle de saldos de hoy.", error);
@@ -133,7 +162,8 @@ function bindCard() {
         break;
       }
     }
-    const totalText = summaryText.match(/\$\s*([\d.,]+)/)?.[1] || "0";
+    const totals = [...summaryText.matchAll(/\$\s*([\d.,]+)/g)];
+    const totalText = totals.at(-1)?.[1] || "0";
     const total = totalText.replace(/\./g, "").replace(",", ".");
     const count = summaryText.match(/(\d+)\s+reserva\(s\)/i)?.[1] || "0";
     let button = label.parentElement?.querySelector(":scope > .tn-sh-trigger");
