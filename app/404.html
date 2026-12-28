@@ -2,13 +2,8 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/assets/branding/logo-terra-natura.png" />
-    <link rel="apple-touch-icon" href="/app/logo-terra-natura.png" />
-    <link rel="manifest" href="/app/manifest.webmanifest" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Terra Natura" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0f1f18" />
+    <link rel="icon" type="image/png" href="/assets/branding/logo-terra-natura.png?v=20261203" />
+    <link rel="apple-touch-icon" href="/assets/branding/logo-terra-natura.png?v=20261203" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Cabañas Alpinas Terra Natura — Programa</title>
@@ -16,14 +11,10 @@
       (function () {
         var params = new URLSearchParams(window.location.search);
         var r = params.get("_r");
-        var forceRefresh = params.has("_tn_refresh");
-        if (!r && !forceRefresh) return;
+        if (!r) return;
         params.delete("_r");
-        params.delete("_tn_refresh");
         var rest = params.toString();
-        var path = r
-          ? "/app" + (r.charAt(0) === "/" ? r : "/" + r)
-          : window.location.pathname;
+        var path = "/app" + (r.charAt(0) === "/" ? r : "/" + r);
         window.history.replaceState(
           null,
           "",
@@ -37,21 +28,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/app/assets/index-zT_oeSiU.js"></script>
-    <link rel="modulepreload" crossorigin href="/app/assets/jsx-runtime-D8nDyRPw.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/useQuery-OFjrLxyp.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/useMutation-3D5PuaxD.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/chunk-62JRHF6Z-C-n4ezVd.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/createLucideIcon-CQoDxQG3.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/arrow-left-B4dqPhuR.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/camera-Dxpb1UU8.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/check-Dli5kZVK.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/chevron-down-BCkxSchs.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/client-B69en8fB.js">
-    <link rel="modulepreload" crossorigin href="/app/assets/utils-B6KiDbIe.js">
-    <link rel="stylesheet" crossorigin href="/app/assets/index-CmajKERC.css">
+    <script type="module" crossorigin src="/app/assets/index-Bzwjsplw.js"></script>
+    <link rel="modulepreload" crossorigin href="/app/assets/createLucideIcon-BMrBRcTc.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/loader-circle-CvnNQ1u7.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/useMutation-Bzy5Ny_a.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/preload-helper-kNmmqUCw.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/chunk-62JRHF6Z-DYXfAOHH.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/arrow-left-CSM20K_T.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/check-BfJoGnlG.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/chevron-down-BYvX-10U.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/client-BNKo07qo.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/elegir-ia-D5op5aqU.js">
+    <link rel="stylesheet" crossorigin href="/app/assets/index-DApXu1F7.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>

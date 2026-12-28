@@ -1,4 +1,4 @@
-const APP_CACHE = "terra-natura-app-shell-v4";
+const APP_CACHE = "terra-natura-app-shell-v5";
 const APP_HOME = "/app/";
 
 self.addEventListener("install", (event) => {
