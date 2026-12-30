@@ -9,36 +9,23 @@
     opiniones_bajada: "Historias de huéspedes publicadas en el sitio de Terra Natura.",
     opiniones_insignia: "Puntajes actuales de Google y Booking",
     lugares_titulo: "Explorá las Sierras · Todo cerca tuyo",
-    lugares_bajada: "Desde Terra Natura tenés acceso rápido a la Autovía Punilla para llegar en auto a los paseos y localidades del valle.",
+    lugares_bajada: "Una ubicación estratégica para disfrutar el lago, los ríos y los paseos serranos.",
     lugares: [
-      {"id": "barrancas", "titulo": "Balneario Barrancas Bermejas", "tiempo": "Aprox. 2 km · Bialet Massé", "descripcion": "Playas y rincones del Río Cosquín para pasar el día junto al agua.", "icono": "pool", "foto": "media/atracciones/labios-del-indio-v2.png"},
-      {"id": "lago", "titulo": "Lago San Roque y arroyo Las Mojarras", "tiempo": "A 600 m · acceso al lago", "descripcion": "El lago y el arroyo están muy cerca del complejo, con vistas abiertas al valle.", "icono": "mountain", "foto": "media/atracciones/lago-san-roque-atardecer.webp"},
-      {"id": "pekos", "titulo": "Peko’s Multiparque", "tiempo": "Aprox. 10 km · 12 min en auto", "descripcion": "Parque de juegos y actividades para compartir en familia, en Villa Santa Cruz del Lago.", "icono": "family", "foto": "media/atracciones/pekos-vuelta.webp"},
-      {"id": "mallin", "titulo": "Cascada de Mallín · Bialet Massé", "tiempo": "Acceso por Av. Cassaffousth", "descripcion": "Un paseo serrano entre la vegetación y el agua, junto a la Capilla San Cayetano.", "icono": "mountain", "foto": "media/atracciones/tanti-cascada.webp"},
-      {"id": "carlos-paz", "titulo": "Villa Carlos Paz", "tiempo": "Aprox. 19 km · 17 min en auto", "descripcion": "Teatros, costanera, gastronomía y paseos para disfrutar de día o de noche.", "icono": "sun", "foto": "media/atracciones/teatros-carlos-paz-v2.png"}
+      { id: "rios", titulo: "Balnearios y Ríos", tiempo: "A 5 min", descripcion: "Acceso rápido a playas del Río Cosquín y el Lago San Roque.", icono: "pool", foto: "media/atracciones/labios-del-indio-v2.png" },
+      { id: "miradores", titulo: "Paseos y Miradores", tiempo: "A 8 min", descripcion: "Naturaleza serrana, senderos y puntos panorámicos históricos.", icono: "mountain", foto: "media/atracciones/plaza-federal-atardecer.jpg" },
+      { id: "gastronomia", titulo: "Gastronomía Regional", tiempo: "A 5 min", descripcion: "Parrillas, casas de té y opciones gastronómicas locales.", icono: "kitchen", foto: "media/atracciones/peatonal-carlos-paz-v2.png" },
+      { id: "ciudades", titulo: "Carlos Paz y Cosquín", tiempo: "A 15 min", descripcion: "Teatros, paseos nocturnos y festivales por ruta.", icono: "sun", foto: "media/atracciones/puente-carlos-paz-noche-v2.png" },
     ],
   };
   const q = new URLSearchParams(location.search);
   const validGroups = new Set(["grupo-alpinas", "suite-4", "suite-5"]);
   let group = validGroups.has(q.get("grupo")) ? q.get("grupo") : "grupo-alpinas";
-  let compositionId = q.get("composicion") || "";
-  let requestedUnits = Number(q.get("unidades") || 0);
-  let activeComposition = null;
-  let lastCombinations = [];
   let photos = [];
   let photoIndex = 0;
   let toastTimer = 0;
   let proposalContent = {};
   let lastOptions = [];
   let photoLoadToken = 0;
-  let selectedReservationOption = null;
-  let selectedQuoteTotal = 0;
-  let photoAutoplayTimer = 0;
-  let photoAutoplayEnabled = true;
-  let photoTransitionToken = 0;
-  const signedQuoteToken = q.get("cotizacion_token") || "";
-  const signedQuoteContext = { checkin: q.get("checkin") || q.get("check_in") || "", checkout: q.get("checkout") || q.get("check_out") || "", adults: String(Math.max(1, Number(q.get("adultos") || 2))), children: String(Math.max(0, Number(q.get("ninos") || 0)))};
-  const signedQuoteStillMatches = () => signedQuoteToken && getVal("checkin") === signedQuoteContext.checkin && getVal("checkout") === signedQuoteContext.checkout && String(Number(getVal("adults") || 1)) === signedQuoteContext.adults && String(Number(getVal("children") || 0)) === signedQuoteContext.children;
 
   const units = {
     "grupo-alpinas": {
@@ -143,19 +130,22 @@
     toastTimer = setTimeout(() => el.classList.remove("is-visible"), 3500);
   };
 
+  function quoteUrl(checkin, checkout, adults, children, groupId) {
+    const params = new URLSearchParams({ checkin, checkout, adultos: String(adults), ninos: String(children), cotizar: "1", grupo: groupId });
+    return `${SITE}/reservar.html?${params.toString()}`;
+  }
+
   function updateLinks(total) {
     const ci = getVal("checkin"), co = getVal("checkout");
     const adults = Number(getVal("adults") || 1), children = Number(getVal("children") || 0);
-    const text = `Hola, vi la propuesta de ${activeComposition?.etiqueta || units[group].whatsappName} en Terra Natura para el ${fmtDate(ci)} al ${fmtDate(co)}. Somos ${adults + children}. ${total ? `La cotización que vi es ${fmtMoney(total)}. ` : ""}¿Me ayudás a avanzar?`;
+    const url = quoteUrl(ci, co, adults, children, group);
+    const text = `Hola, vi la propuesta de ${units[group].whatsappName} en Terra Natura para el ${fmtDate(ci)} al ${fmtDate(co)}. Somos ${adults + children}. ${total ? `La cotización que vi es ${fmtMoney(total)}. ` : ""}¿Me ayudás a avanzar?`;
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
-    const multiUnit = Boolean(activeComposition && (activeComposition.unidades_ids || []).length > 1);
-    for (const id of ["reserve-link", "final-reserve-link", "sticky-reserve-link"]) document.getElementById(id).href = "#checkout-dialog";
-    document.getElementById("reserve-link").textContent = multiUnit ? "Continuar con esta combinación" : "Continuar con esta opción";
-    document.getElementById("final-reserve-link").textContent = multiUnit ? "Continuar con esta combinación" : (proposalContent.final_button || "Quiero esta opción");
+    for (const id of ["reserve-link", "final-reserve-link", "sticky-reserve-link"]) document.getElementById(id).href = url;
     document.getElementById("sticky-reserve-link").textContent = total ? "Reservar" : "Ver cotización";
     for (const id of ["whatsapp-link", "header-whatsapp"]) document.getElementById(id).href = wa;
     const next = new URL(location.href);
-    next.search = new URLSearchParams({ checkin: ci, checkout: co, adultos: String(adults), ninos: String(children), grupo: group, ...(compositionId ? { composicion: compositionId, ...(requestedUnits ? { unidades: String(requestedUnits) } : {}) } : {}) }).toString();
+    next.search = new URLSearchParams({ checkin: ci, checkout: co, adultos: String(adults), ninos: String(children), grupo: group }).toString();
     history.replaceState(null, "", next);
   }
 
@@ -179,12 +169,12 @@
   function configureUnit() {
     const item = units[group];
     const editorial = proposalContent.unidades?.[group] || {};
-    const title = activeComposition?.etiqueta || editorial.titulo || item.title;
-    document.getElementById("hero-title").textContent = activeComposition ? `${title} para tu estadía en Terra Natura` : (editorial.titulo_hero || (group === "grupo-alpinas" ? "Tu cabaña alpina en Terra Natura" : `Tu ${title.toLowerCase()} en Terra Natura`));
+    const title = editorial.titulo || item.title;
+    document.getElementById("hero-title").textContent = editorial.titulo_hero || (group === "grupo-alpinas" ? "Tu cabaña alpina en Terra Natura" : `Tu ${title.toLowerCase()} en Terra Natura`);
     document.getElementById("offer-title").textContent = title;
     document.getElementById("offer-label").textContent = proposalContent.offer_label || "Tu propuesta personalizada · Terra Natura";
-    document.getElementById("offer-tagline").textContent = activeComposition ? `Propuesta para ${activeComposition.personas || Number(getVal("adults")) + Number(getVal("children"))} pasajeros en ${activeComposition.unidades_ids.length} unidades. La combinación incluye únicamente unidades disponibles para estas fechas.` : (editorial.descripcion || item.tagline);
-    document.getElementById("services-title").textContent = activeComposition ? `Servicios de la propuesta · ${title}` : (proposalContent.services_title || "Todo lo que incluye {unidad}").replaceAll("{unidad}", title);
+    document.getElementById("offer-tagline").textContent = editorial.descripcion || item.tagline;
+    document.getElementById("services-title").textContent = (proposalContent.services_title || "Todo lo que incluye {unidad}").replaceAll("{unidad}", title);
     const services = Array.isArray(editorial.servicios) ? editorial.servicios : item.services;
     document.getElementById("service-grid").innerHTML = services.map((service) => {
       const [symbol, name, desc] = Array.isArray(service) ? service : [service.icono, service.nombre, service.descripcion];
@@ -197,27 +187,10 @@
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
-  function syncPhotoAutoplay() {
-    window.clearInterval(photoAutoplayTimer);
-    const button = document.getElementById("photo-autoplay-toggle");
-    const interval = Math.max(3, Math.min(15, Number(proposalContent.autoplay_intervalo_segundos) || 5)) * 1000;
-    const paused = !photoAutoplayEnabled || document.hidden || document.getElementById("photo-lightbox").open || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (button) {
-      button.setAttribute("aria-pressed", String(photoAutoplayEnabled));
-      button.textContent = photoAutoplayEnabled ? "Pausar fotos" : "Reanudar fotos";
-      button.setAttribute("aria-label", photoAutoplayEnabled ? "Pausar cambio automático de fotos" : "Reanudar cambio automático de fotos");
-    }
-    if (photoAutoplayEnabled && !paused && photos.length > 1) photoAutoplayTimer = window.setInterval(() => showPhoto(photoIndex + 1), interval);
-  }
-
   function renderConversionContent(content) {
     const home = content?.home || {};
     proposalContent = { ...(home.propuesta_landing || {}), galeria_por_unidad: home.reserva_web?.grupos_cotizador || {} };
-    photoAutoplayEnabled = proposalContent.autoplay_fotos !== false;
-    syncPhotoAutoplay();
-    const savedConversion = home.propuesta_conversion || {};
-    const cfg = { ...conversionDefaults, ...savedConversion };
-    if (!savedConversion.lugares_bajada || savedConversion.lugares_bajada === "Una ubicación estratégica para disfrutar el lago, los ríos y los paseos serranos.") cfg.lugares_bajada = conversionDefaults.lugares_bajada;
+    const cfg = { ...conversionDefaults, ...(home.propuesta_conversion || {}) };
     const setText = (id, value) => { const element = document.getElementById(id); if (element && value) element.textContent = value; };
     setText("reviews-title", cfg.opiniones_titulo);
     setText("reviews-subtitle", cfg.opiniones_bajada);
@@ -296,15 +269,6 @@
     }).catch(() => { grid.innerHTML = '<p class="tn-reviews__empty">Consultá las opiniones directamente en Google y Booking.</p>'; });
   }
 
-  let editorContentOverride = null;
-  if (new URLSearchParams(location.search).has("tn-editor-preview") && window.parent !== window) {
-    window.addEventListener("message", (event) => {
-      if (event.source !== window.parent || event.data?.type !== "tn-editor-content-preview" || !event.data.content || typeof event.data.content !== "object") return;
-      editorContentOverride = event.data.content;
-      renderConversionContent(editorContentOverride);
-    });
-  }
-
   async function loadConversionContent() {
     let publishedContent = null, editableContent = null;
     try { publishedContent = await fetch("./assets/data/contenido-sitio.json", { cache: "no-store" }).then((response) => response.ok ? response.json() : null); } catch (_) {}
@@ -324,7 +288,7 @@
       propuesta_landing: { ...defaultLanding, ...serverLanding, unidades: Object.fromEntries(Object.keys({ ...defaultUnits, ...serverUnits }).map((id) => [id, { ...(defaultUnits[id] || {}), ...(serverUnits[id] || {}) }])) },
       reserva_web: { ...defaultReserva, ...serverReserva, grupos_cotizador: { ...(defaultReserva.grupos_cotizador || {}), ...(serverReserva.grupos_cotizador || {}) } },
     } };
-    renderConversionContent(editorContentOverride ? { ...content, ...editorContentOverride, home: { ...(content.home || {}), ...(editorContentOverride.home || {}) } } : content || {});
+    renderConversionContent(content || {});
   }
 
   function positionFor(photo) {
@@ -334,7 +298,7 @@
     const oldY = mobile ? p.posicion_celular : p.posicion_pc;
     const y = mobile ? (p.posicion_celular_y ?? oldY ?? 50) : (p.posicion_pc_y ?? oldY ?? 50);
     const zoom = mobile ? (p.zoom_celular ?? 100) : (p.zoom_pc ?? 100);
-    document.getElementById("main-photo")?.style.setProperty("--photo-zoom", String(Math.max(100, Math.min(200, Number(zoom) || 100)) / 100));
+    document.getElementById("main-photo")?.style.setProperty("--photo-zoom", String(Math.max(50, Math.min(160, Number(zoom) || 100)) / 100));
     document.getElementById("main-photo")?.style.setProperty("--photo-origin", `${x}% ${y}%`);
     return `${x}% ${y}%`;
   }
@@ -344,9 +308,7 @@
     photoIndex = (index + photos.length) % photos.length;
     const photo = photos[photoIndex];
     const img = document.getElementById("main-photo");
-    const transitionToken = ++photoTransitionToken;
-    img.classList.add("is-transitioning");
-    window.setTimeout(() => { if (transitionToken !== photoTransitionToken) return; img.src = photo.url; requestAnimationFrame(() => img.classList.remove("is-transitioning")); }, 140);
+    img.src = photo.url;
     img.alt = `${units[group].title}, foto ${photoIndex + 1} de ${photos.length}`;
     img.style.objectPosition = positionFor(photo);
     document.getElementById("photo-backdrop").src = photo.url;
@@ -372,7 +334,6 @@
     syncLightboxPhoto();
     if (!lightbox.open) lightbox.showModal();
     document.documentElement.style.overflow = "hidden";
-    syncPhotoAutoplay();
   }
 
   function closeLightbox() {
@@ -388,15 +349,10 @@
     const editorial = proposalContent.unidades?.[group] || {};
     const configuredPaths = Array.isArray(editorial.fotos) ? editorial.fotos : proposalContent.galeria_por_unidad?.[group]?.fotos;
     if (Array.isArray(configuredPaths) && configuredPaths.length) {
-      const metadata = new Map((data?.fotos || []).map((photo) => [String(photo.ruta || "").replace(/^\//, ""), photo]));
-      photos = configuredPaths.filter(Boolean).map((entry) => {
-        const path = typeof entry === "string" ? entry : entry.ruta || entry.imagen || "";
-        const fromAlbum = metadata.get(String(path).replace(/^\//, "")) || {};
-        return { ...fromAlbum, ...(typeof entry === "object" ? entry : {}), ruta: path, url: /^https?:\/\//i.test(path) ? path : `${SITE}/${String(path).replace(/^\.?\//, "")}` };
-      });
+      photos = configuredPaths.filter(Boolean).map((path) => ({ ruta: path, url: /^https?:\/\//i.test(path) ? path : `${SITE}/${String(path).replace(/^\.?\//, "")}` }));
     } else {
       const folder = group === "suite-4" ? "/suite-4/" : group === "suite-5" ? "/suite-5/" : null;
-      photos = (data?.fotos || []).filter((f) => f?.url && (!folder || String(f.ruta || f.url).includes(folder))).filter((f) => !f.presentacion?.solo_celular || matchMedia("(max-width: 720px)").matches);
+      photos = (data?.fotos || []).filter((f) => f?.url && (!folder || String(f.ruta || f.url).includes(folder)));
     }
     const cover = editorial.foto_portada || units[group].foto_portada;
     if (cover) {
@@ -415,7 +371,6 @@
     });
     document.getElementById("gallery-note").textContent = `${photos.length} fotos · ${proposalContent.hero_note || "una estadía para disfrutar Punilla"}`;
     showPhoto(0);
-    syncPhotoAutoplay();
   }
 
   async function loadPhotos() {
@@ -429,37 +384,26 @@
 
   function renderOptionCards(options, nights) {
     const box = document.getElementById("unit-option-cards");
-    const multiUnitRows = lastCombinations.some((o) => (o.unidades_ids || []).length > 1);
-    const rows = multiUnitRows || compositionId ? lastCombinations : (options || []);
-    box.innerHTML = rows.map((option) => {
-      const ids = option.unidades_ids || [option.unidad_id].filter(Boolean);
-      const composition = option.composicion_id || "";
-      const id = option.grupo_id;
-      const item = units[id] || units["grupo-alpinas"];
-      const editorial = proposalContent.unidades?.[id] || {};
-      const available = !!(option.disponible && option.cotizacion);
-      const total = Number(option.cotizacion?.total || 0);
+    const byGroup = new Map((options || []).map((option) => [option.grupo_id, option]));
+    const order = ["grupo-alpinas", "suite-5", "suite-4"];
+    box.innerHTML = order.map((id) => {
+      const item = units[id], editorial = proposalContent.unidades?.[id] || {}, option = byGroup.get(id);
+      const available = !!(option?.disponible && option?.cotizacion);
+      const total = Number(option?.cotizacion?.total || 0);
       const image = editorial.foto_portada || item.foto_portada;
       const imageUrl = /^https?:\/\//i.test(image || "") ? image : `${SITE}/${String(image || "").replace(/^\.?\//, "")}`;
-      const capacity = `${ids.length} ${ids.length === 1 ? "unidad" : "unidades"} · hasta ${option.capacidad_max || item.capacidad}`;
-      const label = option.etiqueta || editorial.titulo || item.title;
-      const selected = composition ? composition === compositionId : id === group && !compositionId;
-      const choiceLabel = selected ? "✓ Opción seleccionada" : "Ver esta opción";
-      return `<button type="button" class="tn-option-card" data-composition="${escapeHtml(composition)}" data-group="${escapeHtml(id)}" aria-pressed="${String(selected)}" ${available ? "" : "disabled"}>
-        <img class="tn-option-card__photo" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async" onerror="this.hidden=true" />
-        <span class="tn-option-card__body"><small class="tn-option-card__eyebrow">${ids.length > 1 ? "Propuesta para el grupo completo" : (id === "grupo-alpinas" ? "Dos plantas" : "Suite tipo loft")}</small><strong>${escapeHtml(label)}</strong><span class="tn-option-card__capacity">${escapeHtml(capacity)}</span><span class="tn-option-card__choose">${choiceLabel}</span>
+      const capacity = editorial.capacidad || item.capacidad;
+      return `<button type="button" class="tn-option-card" data-group="${id}" aria-pressed="${String(id === group)}" ${available ? "" : "disabled"}>
+        <img class="tn-option-card__photo" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="this.hidden=true" />
+        <span class="tn-option-card__body"><small class="tn-option-card__eyebrow">${id === "grupo-alpinas" ? "Dos plantas" : "Suite tipo loft"}</small><strong>${escapeHtml(editorial.titulo || item.title)}</strong><span class="tn-option-card__capacity">${escapeHtml(capacity || "")}</span>
           ${available ? `<span class="tn-option-card__price">${fmtMoney(total)} total</span><span class="tn-option-card__night">${fmtMoney(total / Math.max(nights, 1))} por noche</span>` : `<span class="tn-option-card__status">${escapeHtml(option?.motivo || "No disponible para estas fechas")}</span>`}
         </span></button>`;
     }).join("");
     box.querySelectorAll(".tn-option-card:not(:disabled)").forEach((button) => button.addEventListener("click", () => {
-      const nextComposition = button.dataset.composition || "";
       const nextGroup = button.dataset.group;
-      if (nextComposition === compositionId && nextGroup === group) return;
-      const selected = rows.find((o) => (o.composicion_id || "") === nextComposition && o.grupo_id === nextGroup);
+      if (!nextGroup || nextGroup === group) return;
+      const selected = byGroup.get(nextGroup);
       if (!selected?.disponible || !selected.cotizacion) return;
-      compositionId = nextComposition;
-      requestedUnits = selected.unidades_ids?.length > 1 ? selected.unidades_ids.length : 0;
-      activeComposition = selected.composicion_id ? selected : null;
       group = nextGroup;
       document.querySelector(".tn-hero").classList.add("is-switching");
       document.querySelector(".tn-booking-layout").classList.add("is-switching");
@@ -470,15 +414,13 @@
       showPrice(selected, nights);
       renderOptionCards(lastOptions, nights);
       setTimeout(() => document.querySelectorAll(".is-switching").forEach((el) => el.classList.remove("is-switching")), 260);
-      setToast(`Ahora estás viendo ${selected.etiqueta || proposalContent.unidades?.[group]?.titulo || units[group].title}.`);
+      setToast(`Ahora estás viendo ${proposalContent.unidades?.[group]?.titulo || units[group].title}.`);
     }));
   }
 
   function showPrice(option, nights) {
-    selectedReservationOption = option;
     const cot = option.cotizacion || {};
     const total = Number(cot.total || 0);
-    selectedQuoteTotal = total;
     const list = Number(cot.total_lista || total);
     const discount = Number(cot.descuento_web_pct || 0);
     const deposit = Math.round(total * .5);
@@ -490,69 +432,9 @@
     document.getElementById("price-deposit").textContent = fmtMoney(deposit);
     document.getElementById("price-night").textContent = nights > 0 ? `${fmtMoney(total / nights)} por noche` : "";
     const status = document.getElementById("price-status");
-    status.textContent = cot.precio_acordado ? (discount > 0 ? "Precio acordado en la conversación; se aplicó el descuento que elegiste." : "Precio acordado en la conversación; sin descuento web.") : "Disponibilidad consultada ahora. Se confirma al avanzar con la reserva.";
+    status.textContent = "Disponibilidad consultada ahora. Se confirma al avanzar con la reserva.";
     document.querySelector(".tn-price-card").classList.remove("is-error");
     updateLinks(total);
-  }
-
-  function openCheckout() {
-    if (new URLSearchParams(location.search).has("tn-editor-preview")) {
-      setToast("Esta es una vista previa: no crea pre-reservas ni bloquea fechas.");
-      return;
-    }
-    if (!selectedReservationOption || !selectedQuoteTotal || !getVal("checkin") || !getVal("checkout")) {
-      setToast("Primero elegí fechas y una opción disponible.");
-      document.getElementById("stay-editor").open = true;
-      return;
-    }
-    const adults = Number(getVal("adults") || 1), children = Number(getVal("children") || 0);
-    document.getElementById("checkout-dialog-summary").textContent = `${selectedReservationOption.etiqueta || units[group].title} · ${fmtDate(getVal("checkin"))} → ${fmtDate(getVal("checkout"))} · ${adults + children} pasajeros · ${fmtMoney(selectedQuoteTotal)}`;
-    document.getElementById("checkout-dialog-error").hidden = true;
-    document.getElementById("checkout-dialog").showModal();
-  }
-
-  async function submitCheckout(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector('[type="submit"]');
-    const error = document.getElementById("checkout-dialog-error");
-    const firstName = String(form.elements.nombre.value || "").trim();
-    const lastName = String(form.elements.apellido.value || "").trim();
-    button.disabled = true;
-    button.textContent = "Preparando pre-reserva…";
-    error.hidden = true;
-    try {
-      const option = selectedReservationOption;
-      const payload = {
-        unidad_id: option.unidad_id,
-        check_in: getVal("checkin"), check_out: getVal("checkout"),
-        huesped_nombre: firstName, huesped_apellido: lastName,
-        huesped_email: String(form.elements.email.value || "").trim() || null,
-        huesped_telefono: String(form.elements.telefono.value || "").trim(),
-        personas: Number(getVal("adults")) + Number(getVal("children")),
-        adultos: Number(getVal("adults")), ninos: Number(getVal("children")),
-        edades_menores: [], codigo_promocional: null, cotizacion_token: option.cotizacion_token || null,
-        ...(Array.isArray(option.unidad_ids) && option.unidad_ids.length > 1 ? {
-          unidad_ids: option.unidad_ids,
-          asignaciones: (option.asignaciones || []).map((item) => ({ ...item, titular: `${firstName} ${lastName}`.trim() })),
-        } : {}),
-      };
-      const response = await fetch(`${API}/api/public/reservar-senia`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.detail || "No pudimos validar la disponibilidad. Revisá las fechas o consultanos por WhatsApp.");
-      result.telefono = payload.huesped_telefono;
-      result.personas = payload.personas;
-      try {
-        if (result.grupo_estadia_id) sessionStorage.setItem("tn_reserva_grupo", JSON.stringify(result));
-        else sessionStorage.setItem("tn_reserva_ok", JSON.stringify(result));
-      } catch (_) {}
-      location.href = result.pagina_seña || `./reserva-sena.html?id=${encodeURIComponent(result.reserva_id)}&codigo=${encodeURIComponent(result.codigo)}`;
-    } catch (err) {
-      error.textContent = err instanceof Error ? err.message : "No se pudo crear la pre-reserva.";
-      error.hidden = false;
-      button.disabled = false;
-      button.textContent = "Continuar a los datos de transferencia";
-    }
   }
 
   function setBusy(busy) {
@@ -562,9 +444,8 @@
     document.querySelector(".tn-price-card").classList.toggle("is-updating", busy);
   }
 
-  function offerUrl(groupId, composition = "") {
+  function offerUrl(groupId) {
     const p = new URLSearchParams({ checkin: getVal("checkin"), checkout: getVal("checkout"), adultos: getVal("adults"), ninos: getVal("children"), grupo: groupId });
-    if (composition) { p.set("composicion", composition); p.set("unidades", String(composition.split("+").length)); }
     return `${SITE}/propuesta.html?${p.toString()}`;
   }
 
@@ -573,8 +454,6 @@
       check_in: getVal("checkin"), check_out: getVal("checkout"),
       adultos: Math.max(1, Number(getVal("adults") || 1)), ninos: Math.max(0, Number(getVal("children") || 0)),
       grupo_filtro: groupFilter,
-      ...(signedQuoteStillMatches() ? { cotizacion_token: signedQuoteToken } : {}),
-      ...((requestedUnits || (compositionId ? compositionId.split("+").length : 0)) ? { unidades_solicitadas: requestedUnits || compositionId.split("+").length } : {}),
     };
     const response = await fetch(`${API}/api/public/cotizar-opciones`, {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload),
@@ -590,15 +469,14 @@
   function showAlternatives(options, reason) {
     const section = document.getElementById("alternatives");
     document.getElementById("stay-editor").open = true;
-    const source = lastCombinations.some((o) => (o.unidades_ids || []).length > 1) || compositionId ? lastCombinations : (options || []);
-    const usable = source.filter((o) => o.disponible && o.cotizacion && validGroups.has(o.grupo_id));
+    const usable = (options || []).filter((o) => o.disponible && o.cotizacion && validGroups.has(o.grupo_id));
     const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite en planta baja", "suite-5": "Suite en planta alta" };
     section.hidden = false;
     section.innerHTML = `<h3>${usable.length ? "Mirá estas opciones disponibles" : "No encontramos lugar en estas fechas"}</h3><p>${reason || (usable.length ? "Cambiaron las fechas o los pasajeros; estas son las propuestas que sí coinciden." : "Probá otras fechas o escribinos y buscamos una alternativa.")}</p>`;
     usable.forEach((o) => {
       const card = document.createElement("div"); card.className = "tn-alternative-card";
-      const info = document.createElement("span"); info.innerHTML = `<strong>${o.etiqueta || names[o.grupo_id] || "Alojamiento"}</strong><br><small>${fmtMoney(o.cotizacion.total)} total</small>`;
-      const link = document.createElement("a"); link.href = offerUrl(o.grupo_id, o.composicion_id || ""); link.textContent = "Ver propuesta →";
+      const info = document.createElement("span"); info.innerHTML = `<strong>${names[o.grupo_id] || o.etiqueta}</strong><br><small>${fmtMoney(o.cotizacion.total)} total</small>`;
+      const link = document.createElement("a"); link.href = offerUrl(o.grupo_id); link.textContent = "Ver propuesta →";
       card.append(info, link); section.appendChild(card);
     });
     const price = document.querySelector(".tn-price-card");
@@ -614,8 +492,6 @@
   }
 
   async function refreshQuote({ initial = false } = {}) {
-    selectedReservationOption = null;
-    selectedQuoteTotal = 0;
     const ci = getVal("checkin"), co = getVal("checkout");
     if (!ci || !co || co <= ci) {
       if (!initial) setToast("Revisá las fechas: la salida tiene que ser posterior al ingreso.");
@@ -631,13 +507,8 @@
     try {
       const allData = await fetchOptions(null);
       lastOptions = allData.opciones || [];
-      lastCombinations = allData.combinaciones || [];
       renderOptionCards(lastOptions, nights);
-      const hasMultiUnitRows = lastCombinations.some((o) => (o.unidades_ids || []).length > 1);
-      const selected = compositionId
-        ? lastCombinations.find((o) => o.composicion_id === compositionId && o.disponible && o.cotizacion)
-        : (hasMultiUnitRows ? lastCombinations.find((o) => o.disponible && o.cotizacion) : lastOptions.find((o) => o.grupo_id === group && o.disponible && o.cotizacion));
-      if (selected?.composicion_id) { compositionId = selected.composicion_id; activeComposition = selected; group = selected.grupo_id; configureUnit(); loadPhotos(); }
+      const selected = lastOptions.find((o) => o.grupo_id === group && o.disponible && o.cotizacion);
       if (selected) {
         showPrice(selected, nights);
         if (!initial) setToast("Listo: actualizamos disponibilidad y tarifa para esta propuesta.");
@@ -675,12 +546,7 @@
   loadConversionContent();
   paintStay();
   loadPhotos();
-  document.getElementById("quote-form").addEventListener("submit", (event) => { event.preventDefault(); if (!requestedUnits) { compositionId = ""; activeComposition = null; group = "grupo-alpinas"; configureUnit(); loadPhotos(); } refreshQuote(); });
-  for (const id of ["reserve-link", "final-reserve-link", "sticky-reserve-link"]) document.getElementById(id).addEventListener("click", (event) => { if (selectedReservationOption) { event.preventDefault(); openCheckout(); } });
-  document.getElementById("checkout-dialog-close").addEventListener("click", () => document.getElementById("checkout-dialog").close());
-  document.getElementById("checkout-dialog-form").addEventListener("submit", submitCheckout);
-  document.getElementById("photo-autoplay-toggle").addEventListener("click", () => { photoAutoplayEnabled = !photoAutoplayEnabled; syncPhotoAutoplay(); });
-  document.addEventListener("visibilitychange", syncPhotoAutoplay);
+  document.getElementById("quote-form").addEventListener("submit", (event) => { event.preventDefault(); refreshQuote(); });
   document.getElementById("photo-prev").addEventListener("click", () => showPhoto(photoIndex - 1));
   document.getElementById("photo-next").addEventListener("click", () => showPhoto(photoIndex + 1));
   document.getElementById("lightbox-open").addEventListener("click", openLightbox);
@@ -689,8 +555,8 @@
   document.getElementById("lightbox-prev").addEventListener("click", () => showPhoto(photoIndex - 1));
   document.getElementById("lightbox-next").addEventListener("click", () => showPhoto(photoIndex + 1));
   document.getElementById("photo-lightbox").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeLightbox(); });
-  document.getElementById("photo-lightbox").addEventListener("close", () => { document.documentElement.style.overflow = ""; syncPhotoAutoplay(); });
-  document.getElementById("photo-lightbox").addEventListener("cancel", () => { document.documentElement.style.overflow = ""; window.setTimeout(syncPhotoAutoplay, 0); });
+  document.getElementById("photo-lightbox").addEventListener("close", () => { document.documentElement.style.overflow = ""; });
+  document.getElementById("photo-lightbox").addEventListener("cancel", () => { document.documentElement.style.overflow = ""; });
   document.addEventListener("keydown", (event) => {
     if (!document.getElementById("photo-lightbox").open) return;
     if (event.key === "ArrowLeft") { event.preventDefault(); showPhoto(photoIndex - 1); }

@@ -29,29 +29,6 @@
   const grupoParam = urlParams.get("grupo") || urlParams.get("unidad");
   const nombreParam = urlParams.get("nombre");
   const autoCotizar = urlParams.get("cotizar") === "1";
-  const simularVoucher = urlParams.get("simular_voucher") === "1";
-  const simulacionMes = simularVoucher ? String(urlParams.get("mes") || "") : "";
-  const codigoParam = urlParams.get("codigo") || urlParams.get("cupon") || (simularVoucher ? "TN-SIMULACION" : "");
-  const voucherDialog = document.getElementById("voucher-explicacion");
-  const voucherSummary = document.getElementById("voucher-resumen");
-  const voucherDetail = document.getElementById("voucher-detalle");
-  const voucherContinue = document.getElementById("voucher-continuar");
-  const voucherCard = document.getElementById("voucher-regalo");
-  const voucherTitle = document.getElementById("reserva-titulo");
-  const voucherIntro = document.getElementById("reserva-intro");
-  const voucherSimulationNotice = document.getElementById("voucher-simulacion-aviso");
-  const voucherCalendar = document.getElementById("voucher-calendario");
-  const vcWeeks = document.getElementById("vc-semanas");
-  const vcMonthTitle = document.getElementById("vc-mes-titulo");
-  const vcPrev = document.getElementById("vc-mes-anterior");
-  const vcNext = document.getElementById("vc-mes-siguiente");
-  const vcSummary = document.getElementById("vc-promo-resumen");
-  const vcTravelers = document.getElementById("vc-viajeros");
-  const vcPartyHint = vcTravelers?.querySelector("p");
-  const vcProposalDialog = document.getElementById("vc-propuesta-dialog");
-  const vcProposalTitle = document.getElementById("vc-propuesta-titulo");
-  const vcProposalContent = document.getElementById("vc-propuesta-contenido");
-  const vcProposalClose = document.getElementById("vc-propuesta-cerrar");
 
   const GRUPOS_SELECT = [
     { value: "todas", label: "Ver las 3 opciones de cabaña" },
@@ -76,17 +53,6 @@
   let lastContext = null;
   let formularioReservaAbierto = false;
   let reservaWebCreada = false;
-  let voucherInfo = null;
-  let vcMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  if (simularVoucher) {
-    const match = simulacionMes.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
-    vcMonth = match
-      ? new Date(Number(match[1]), Number(match[2]) - 1, 1)
-      : new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 1);
-  }
-  let vcRequestId = 0;
-  let vcInputTimer = 0;
-  let vcOffers = [];
 
   function registrarAbandonoReserva() {
     if (!formularioReservaAbierto || reservaWebCreada) return;
@@ -247,8 +213,7 @@
     if (!box) return [];
     return [...box.querySelectorAll("input[type='number']")]
       .map(function (inp) {
-        const value = String(inp.value || "").trim();
-        return value ? Number(value) : NaN;
+        return Number(inp.value);
       })
       .filter(function (n) {
         return Number.isFinite(n) && n >= 0 && n <= 17;
@@ -279,7 +244,7 @@
       lab.innerHTML =
         "Edad niño " +
         (i + 1) +
-        '<input type="number" min="0" max="17" required placeholder="Ej. 7" aria-label="Edad niño ' +
+        '<input type="number" min="0" max="17" value="8" aria-label="Edad niño ' +
         (i + 1) +
         '" />';
       box.appendChild(lab);
@@ -329,214 +294,6 @@
     if (checkOutParam) outEl.value = checkOutParam.slice(0, 10);
     if (!inEl.value) inEl.value = ymd(new Date());
     if (!outEl.value) outEl.value = ymd(addDays(parseYmd(inEl.value), 1));
-  }
-
-  function vcSummarySet(text, type) {
-    if (!vcSummary) return;
-    vcSummary.textContent = text;
-    vcSummary.className = "vc-promo-resumen" + (type === "error" ? " is-sin-promo" : "");
-  }
-
-  function vcFormatRange(desde, hasta) {
-    const d1 = parseYmd(desde); const d2 = parseYmd(hasta);
-    const f = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" });
-    return f.format(d1) + " al " + f.format(d2);
-  }
-
-  function vcHasPartyData() {
-    return Boolean(adultosEl?.value && ninosEl?.value !== "" && Number(adultosEl.value) >= 1 && Number(ninosEl.value) >= 0);
-  }
-
-  function vcOpenProposal(offer) {
-    if (!vcProposalDialog || !vcProposalContent) return;
-    const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
-    const proposals = offer.propuestas || [offer];
-    vcProposalTitle.textContent = offer.titulo || "Tu propuesta";
-    vcProposalContent.replaceChildren();
-    proposals.forEach(function (proposal) {
-      const card = document.createElement("section"); card.className = "vc-propuesta__opcion";
-      const title = document.createElement("h4"); title.textContent = proposal.titulo || "Promoción";
-      const dates = document.createElement("p"); dates.className = "vc-propuesta__fechas";
-      dates.textContent = "Entrás " + fmtFechaAr(proposal.entrada) + " · te vas " + fmtFechaAr(proposal.salida) + " · " + proposal.noches + (proposal.noches === 1 ? " noche" : " noches");
-      const rates = document.createElement("div"); rates.className = "vc-propuesta__precios";
-      if (vcHasPartyData()) {
-        (proposal.opciones || []).forEach(function (option) {
-          const line = document.createElement("div"); line.className = "vc-propuesta__precio";
-          const name = document.createElement("strong"); name.textContent = names[option.grupo_id] || option.nombre || "Alojamiento";
-          const price = document.createElement("span"); price.textContent = option.disponible && option.total != null
-            ? "Total final " + fmt(option.total) + " · " + fmt(Math.round(Number(option.total) / Number(proposal.noches || 1))) + "/noche"
-            : "Sin lugar disponible";
-          line.append(name, price); rates.appendChild(line);
-        });
-      } else {
-        const prompt = document.createElement("p"); prompt.className = "vc-propuesta__nota";
-        prompt.textContent = "Ingresá cuántos adultos y niños viajan arriba del calendario para ver el total de Alpina y de las suites.";
-        rates.appendChild(prompt);
-      }
-      const choose = document.createElement("button"); choose.type = "button"; choose.className = "vc-elegir-oferta"; choose.textContent = "Elegir estas fechas";
-      choose.addEventListener("click", function () {
-        checkIn.value = proposal.entrada; checkOut.value = proposal.salida;
-        checkOut.min = ymd(addDays(parseYmd(proposal.entrada), 1));
-        vcSummarySet("Listo: elegiste " + proposal.noches + (proposal.noches === 1 ? " noche" : " noches") + ", del " + fmtFechaAr(proposal.entrada) + " al " + fmtFechaAr(proposal.salida) + ". Ahora indicá cuántos viajan y tocá “Ver precios y cabañas disponibles”.");
-        vcProposalDialog.close();
-        document.getElementById("reserva-adultos")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-      card.append(title, dates, rates, choose);
-      vcProposalContent.appendChild(card);
-    });
-    vcProposalDialog.showModal();
-  }
-
-  vcProposalClose?.addEventListener("click", function () { vcProposalDialog?.close(); });
-
-  function vcRenderWeeks(data) {
-    if (!vcWeeks) return;
-    vcWeeks.replaceChildren();
-    const names = { "grupo-alpinas": "Cabaña Alpina", "suite-4": "Suite planta baja", "suite-5": "Suite planta alta" };
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const todayKey = ymd(today);
-    const monthStart = new Date(vcMonth.getFullYear(), vcMonth.getMonth(), 1);
-    const monthEnd = new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 0);
-    const monthStartKey = ymd(monthStart); const monthEndKey = ymd(monthEnd);
-    const semanas = (data.semanas || []).filter((week) => week.hasta >= todayKey && week.desde <= monthEndKey && week.hasta >= monthStartKey);
-    const promos = (data.semanas || []).flatMap((week) => week.ofertas || []).filter((offer) => offer.entrada >= todayKey && offer.entrada >= monthStartKey && offer.entrada <= monthEndKey && offer.tipo !== "tarifa_regular");
-    const ofertaTexto = (offer) => {
-      if (offer.tipo === "baja_5x3") return "5 noches · pagás 3";
-      if (offer.tipo === "baja_3x2") return "3 noches · pagás 2";
-      if (offer.tipo === "baja_2noches") return "2 noches · 2da. al 50%";
-      if (offer.tipo === "finde_largo") return "Finde XL · 15% menos";
-      return offer.titulo || "Promoción disponible";
-    };
-    const lowestPrice = (offer) => {
-      if (!vcHasPartyData()) return null;
-      const items = offer.propuestas || [offer];
-      const totals = items.flatMap((item) => item.opciones || []).filter((option) => option.disponible && option.total != null).map((option) => Number(option.total));
-      return totals.length ? Math.min(...totals) : null;
-    };
-    const compactPrice = (amount) => "$" + Math.round(Number(amount) / 1000) + "k";
-    const mobileOfertaTexto = (offer, total) => {
-      const price = total == null ? "" : " · " + compactPrice(total);
-      if (offer.tipo === "baja_5x3") return "5n · 3x2" + price + (total == null ? "" : " · " + compactPrice(Math.round(total / Number(offer.noches || 1))) + "/n");
-      if (offer.tipo === "baja_3x2") return "3n · pagás 2" + price;
-      if (offer.tipo === "baja_2noches") return "2n · 2da 50%" + price;
-      if (offer.tipo === "finde_largo") return "XL · -15%" + price;
-      return ofertaTexto(offer) + price;
-    };
-    semanas.forEach(function (week) {
-      const section = document.createElement("section"); section.className = "vc-semana"; section.setAttribute("role", "rowgroup");
-      const days = document.createElement("div"); days.className = "vc-week-days"; days.setAttribute("role", "row");
-      const start = parseYmd(week.desde);
-      for (let i = 0; i < 7; i++) {
-        const date = new Date(start); date.setDate(start.getDate() + i);
-        const key = ymd(date); const cell = document.createElement("div");
-        cell.className = "vc-dia"; cell.setAttribute("role", "gridcell");
-        if (date.getMonth() !== vcMonth.getMonth() || key < todayKey) { cell.classList.add("is-vacio"); cell.setAttribute("aria-hidden", "true"); }
-        else {
-          cell.textContent = String(date.getDate());
-          if (key === todayKey) { cell.classList.add("is-hoy"); cell.setAttribute("aria-label", "Hoy, " + fmtFechaAr(key)); }
-          else cell.setAttribute("aria-label", fmtFechaAr(key));
-        }
-        days.appendChild(cell);
-      }
-      section.appendChild(days);
-      const offers = document.createElement("div"); offers.className = "vc-week-offers";
-      promos.forEach(function (offer) {
-        const offerStart = parseYmd(offer.entrada); const offerEnd = addDays(parseYmd(offer.salida), -1);
-        const weekStart = parseYmd(week.desde); const weekEnd = parseYmd(week.hasta);
-        if (offerEnd < weekStart || offerStart > weekEnd) return;
-        const visibleStart = new Date(Math.max(offerStart.getTime(), weekStart.getTime(), monthStart.getTime(), today.getTime()));
-        const visibleEnd = new Date(Math.min(offerEnd.getTime(), weekEnd.getTime(), monthEnd.getTime()));
-        if (visibleEnd < visibleStart) return;
-        const colStart = Math.round((visibleStart - weekStart) / 86400000) + 1;
-        const colEnd = Math.round((visibleEnd - weekStart) / 86400000) + 2;
-        const row = document.createElement("article"); row.className = "vc-oferta-row";
-        const track = document.createElement("div"); track.className = "vc-oferta-track";
-        const band = document.createElement("button"); band.type = "button"; band.className = "vc-oferta-banda vc-oferta-banda--" + offer.tipo; band.style.gridColumn = colStart + " / " + colEnd;
-        band.setAttribute("aria-label", "Ver propuesta: " + ofertaTexto(offer) + ", " + vcFormatRange(offer.entrada, offer.salida));
-        band.addEventListener("click", function () { vcOpenProposal(offer); });
-        if (offerStart < weekStart) band.classList.add("continua-antes", "vc-oferta-banda--continuacion");
-        if (offerEnd > weekEnd) band.classList.add("continua-despues");
-        const lowestTotal = lowestPrice(offer);
-        if (offerStart >= weekStart) {
-          const bandLabel = document.createElement("strong"); bandLabel.className = "vc-band-label--desktop";
-          const priceLabel = lowestTotal != null
-            ? " · " + compactPrice(lowestTotal) + " total · " + compactPrice(Math.round(lowestTotal / Number(offer.noches || 1))) + "/noche"
-            : "";
-          bandLabel.textContent = ofertaTexto(offer) + priceLabel;
-          const mobileLabel = document.createElement("strong"); mobileLabel.className = "vc-band-label--mobile";
-          mobileLabel.textContent = mobileOfertaTexto(offer, lowestTotal);
-          band.append(bandLabel, mobileLabel);
-        }
-        track.appendChild(band);
-        row.appendChild(track);
-        offers.appendChild(row);
-      });
-      section.appendChild(offers);
-      vcWeeks.appendChild(section);
-    });
-    if (!promos.length) {
-      const empty = document.createElement("p"); empty.className = "vc-sin-oferta";
-      empty.textContent = "Este mes no tiene promociones vigentes. Mirá el mes siguiente para ver otras fechas.";
-      vcWeeks.appendChild(empty);
-    }
-  }
-
-  async function vcLoadCalendar() {
-    if (!voucherCalendar || !vcWeeks) return;
-    const requestId = ++vcRequestId;
-    const first = new Date(vcMonth.getFullYear(), vcMonth.getMonth(), 1);
-    const gridStart = new Date(first); gridStart.setDate(1 - first.getDay());
-    const monthLabel = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(vcMonth);
-    if (vcMonthTitle) vcMonthTitle.textContent = monthLabel.charAt(0).toLocaleUpperCase("es-AR") + monthLabel.slice(1);
-    if (vcPrev) {
-      const today = new Date();
-      vcPrev.disabled = vcMonth.getFullYear() < today.getFullYear() || (vcMonth.getFullYear() === today.getFullYear() && vcMonth.getMonth() <= today.getMonth());
-    }
-    vcWeeks.replaceChildren();
-    vcSummarySet("Buscando estadías disponibles y precios actualizados…");
-    const params = new URLSearchParams({ desde: ymd(gridStart), dias: "42", adultos: String(Number(adultosEl?.value) || 1), ninos: String(Number(ninosEl?.value) || 0) });
-    if (!simularVoucher && codigoParam) params.set("codigo", codigoParam);
-    if (simularVoucher) params.set("simular", "true");
-    try {
-      const data = await apiFetch("/api/public/guia-voucher/ofertas?" + params.toString());
-      if (requestId !== vcRequestId) return;
-      if (data.valido === false) throw new Error(data.error || "No pudimos validar este voucher.");
-      vcOffers = data.semanas || [];
-      vcRenderWeeks(data);
-      if (vcPartyHint) vcPartyHint.textContent = vcHasPartyData()
-        ? "Precios para " + Number(adultosEl.value) + " adultos y " + Number(ninosEl.value) + " niños. Tocá una promo para ver Alpina y Suite."
-        : "Ingresá adultos y niños para ver los precios correctos por cabaña.";
-      vcSummarySet(vcHasPartyData() ? "Precios finales calculados para tu grupo." : "Completá cuántos adultos y niños viajan para ver precios.");
-    } catch (error) {
-      if (requestId !== vcRequestId) return;
-      vcOffers = [];
-      vcWeeks.replaceChildren();
-      vcSummarySet(error?.message || "No pudimos consultar los precios. Probá de nuevo en un minuto.", "error");
-    }
-  }
-
-  function vcInit() {
-    if (!codigoParam || !voucherCalendar || !form || !checkIn || !checkOut) return;
-    const adultLabel = adultosEl?.closest("label");
-    const childrenLabel = ninosEl?.closest("label");
-    if (vcTravelers && adultLabel && !vcTravelers.contains(adultLabel)) vcTravelers.appendChild(adultLabel);
-    if (vcTravelers && childrenLabel && !vcTravelers.contains(childrenLabel)) vcTravelers.appendChild(childrenLabel);
-    if (!adultosParam && !personasParam && adultosEl) adultosEl.value = "";
-    if (!ninosParam && ninosEl) ninosEl.value = "";
-    if (adultosEl) adultosEl.required = true;
-    if (ninosEl) ninosEl.required = true;
-    checkIn.required = false; checkOut.required = false;
-    if (!checkInParam) checkIn.value = "";
-    if (!checkOutParam) checkOut.value = "";
-    vcPrev?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() - 1, 1); void vcLoadCalendar(); });
-    vcNext?.addEventListener("click", function () { vcMonth = new Date(vcMonth.getFullYear(), vcMonth.getMonth() + 1, 1); void vcLoadCalendar(); });
-    const schedulePartyRefresh = function () {
-      window.clearTimeout(vcInputTimer);
-      vcInputTimer = window.setTimeout(function () { void vcLoadCalendar(); }, 250);
-    };
-    adultosEl?.addEventListener("input", schedulePartyRefresh);
-    ninosEl?.addEventListener("input", schedulePartyRefresh);
-    vcLoadCalendar();
   }
 
   async function cargarConfig() {
@@ -684,18 +441,12 @@
     html += `<span class="cotiza-card-beneficio">${escapeHtml(cfg.beneficio_badge)}</span>`;
     if (cfg.beneficio_extra) html += `<p class="muted" style="font-size:0.72rem;margin:0 0 0.35rem">${escapeHtml(cfg.beneficio_extra)}</p>`;
     html += `<div class="cotiza-precios">`;
-    if (cot.beneficio_cupon) {
-      html += `<div class="lista-tachada">Precio de lista: ${fmt(lista)}</div>`;
-      html += `<div class="total-web">${escapeHtml(cot.beneficio_cupon)}</div>`;
-      html += `<div class="total-web">Total a abonar: ${fmt(total)}</div>`;
-      if (cot.late_checkout) html += `<p class="muted">${escapeHtml(cot.late_checkout)}</p>`;
-    } else if (lista > total) {
+    if (lista > total) {
       html += `<div class="lista-tachada">Precio lista: ${fmt(lista)}</div>`;
       html += `<div class="total-web">Total web (−${descPct}%): ${fmt(total)}</div>`;
     } else {
       html += `<div class="total-web">Total estadía: ${fmt(total)}</div>`;
     }
-    if (cot.cupon_aviso) html += `<p class="muted">${escapeHtml(cot.cupon_aviso)}</p>`;
     const noches = Number(ctx.noches) || 0;
     if (noches > 0) {
       const nochesTexto = `${noches} noche${noches === 1 ? "" : "s"}`;
@@ -988,10 +739,6 @@
       html += `<button type="button" class="btn btn-secondary cotiza-btn-min-otras">Elegir otras fechas</button>`;
       html += `</div></div>`;
     }
-    const avisoCupon = (data.opciones || []).map((o) => o && o.cotizacion && o.cotizacion.cupon_aviso).find(Boolean);
-    const errorCupon = (data.opciones || []).map((o) => o && o.codigo_error).find(Boolean);
-    if (errorCupon) html += `<p class="muted">${escapeHtml(errorCupon)}</p>`;
-    else if (avisoCupon && !data.disponible_alguna) html += `<p class="muted">${escapeHtml(avisoCupon)}</p>`;
     html += `<p class="cotiza-beneficio-banner">${escapeHtml(cfg.beneficio_badge)}</p>`;
 
     if (data.disponible_alguna) {
@@ -1035,10 +782,6 @@
     if (unidad) poblarSelectGrupos(unidad);
     configurarFechasMinimas(checkIn, checkOut);
     aplicarFechasDesdeUrl(checkIn, checkOut);
-    if (codigoParam) {
-      const caja = form.querySelector('[name="codigo_promo"]');
-      if (caja && !caja.value) caja.value = codigoParam;
-    }
     if (adultosParam && adultosEl) adultosEl.value = adultosParam;
     if (ninosParam && ninosEl) ninosEl.value = ninosParam;
     if (personasParam && !adultosParam && adultosEl) adultosEl.value = personasParam;
@@ -1046,23 +789,6 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (codigoParam && (!checkIn.value || !checkOut.value || checkOut.value <= checkIn.value)) {
-        if (resultado) {
-          resultado.hidden = false;
-          resultado.className = "result err";
-          resultado.textContent = "Elegí primero el ingreso y después la salida en el calendario para ver tu beneficio y los precios.";
-        }
-        voucherCalendar?.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-      if (simularVoucher) {
-        if (resultado) {
-          resultado.hidden = false;
-          resultado.className = "result err";
-          resultado.textContent = "Esta es una simulación. El código TN-SIMULACION no sirve para reservar ni hacer pagos.";
-        }
-        return;
-      }
       void ejecutarCotizacion({});
     });
     if (ninosEl) {
@@ -1070,86 +796,6 @@
         syncEdadesNinosContainer(false);
       });
       syncEdadesNinosContainer(false);
-    }
-  }
-
-  async function mostrarExplicacionVoucher() {
-    if (!codigoParam || !voucherDialog) return;
-    document.body.classList.add("is-voucher");
-    if (voucherTitle) voucherTitle.textContent = "Tu regalo de Terra Natura";
-    if (voucherIntro) voucherIntro.textContent = "Elegí tus fechas y quiénes viajan. Te mostramos el precio con tu beneficio antes de confirmar.";
-    voucherDialog.hidden = false;
-    document.body.style.overflow = "hidden";
-    if (simularVoucher && voucherSimulationNotice) voucherSimulationNotice.hidden = false;
-    if (simularVoucher) {
-      const quoteButton = form?.querySelector('button[type="submit"]');
-      if (quoteButton) {
-        quoteButton.disabled = true;
-        quoteButton.textContent = "Simulación: no se puede reservar";
-      }
-    }
-    if (voucherContinue) {
-      voucherContinue.addEventListener("click", function () {
-        voucherDialog.hidden = true;
-        document.body.style.overflow = "";
-        if (voucherCalendar) voucherCalendar.hidden = false;
-        vcInit();
-        form?.scrollIntoView({ behavior: "smooth", block: "start" });
-        window.setTimeout(function () { vcNext?.focus({ preventScroll: true }); }, 350);
-      }, { once: true });
-    }
-    try {
-      let info;
-      if (simularVoucher) {
-        let fid = {};
-        try {
-          const guia = await apiFetch("/api/public/guia-experiencia");
-          fid = guia?.fidelizacion && typeof guia.fidelizacion === "object" ? guia.fidelizacion : {};
-        } catch (_) {}
-        info = {
-          valido: true,
-          simulado: true,
-          estado: "simulación",
-          codigo: "TN-SIMULACION",
-          beneficiario: "María Ejemplo",
-          vence_en: "2027-06-30",
-          promociones_vigentes: fid.promociones_vigentes || "Temporada baja: en finde común, 2 noches con la segunda al 50 % o 3 noches pagando 2; de domingo a viernes, 5 noches pagando 3. En feriados o fines de semana largos, 15 % de descuento total.",
-          dias_uso: fid.voucher_dias_uso || "Temporada baja: fines de semana comunes o de domingo a viernes, según la cantidad de noches. En feriados o fines de semana largos aplica el descuento correspondiente.",
-          descuento_pct: Number(fid.descuento_pct) || 15,
-        };
-      } else {
-        info = await apiFetch("/api/public/guia-voucher/" + encodeURIComponent(codigoParam) + "/info");
-      }
-      voucherInfo = info;
-      const vence = info.vence_en ? fmtFechaAr(info.vence_en) : "Consultar vigencia";
-      const beneficiario = String(info.beneficiario || "").trim();
-      const beneficio = info.promociones_vigentes || (info.descuento_pct ? info.descuento_pct + "% de descuento" : "La promoción vigente para las fechas elegidas.");
-      const lineas =
-        (beneficiario ? '<p><strong>Para:</strong> ' + escapeHtml(beneficiario) + "</p>" : "") +
-        '<p><strong>Tu beneficio:</strong> ' + escapeHtml(beneficio) + "</p>" +
-        '<p><strong>Podés usarlo:</strong> ' + escapeHtml(info.dias_uso || "Consultá disponibilidad para las fechas que elijas.") + "</p>" +
-        '<p><strong>' + (info.simulado ? "Vencimiento de ejemplo:" : "Válido hasta:") + '</strong> ' + escapeHtml(vence) + "</p>" +
-        '<p><strong>Código:</strong> ' + escapeHtml(info.codigo || codigoParam) + "</p>";
-      if (voucherCard) {
-        voucherCard.hidden = false;
-        voucherCard.innerHTML = (info.simulado ? '<p><strong>VISTA DE SIMULACIÓN · NO ES UN VOUCHER REAL</strong></p>' : "") + '<h2>🎁 Tu beneficio Terra Natura</h2>' + lineas;
-      }
-      if (!info.valido) {
-        voucherSummary.textContent = info.estado === "inexistente"
-          ? "No pudimos encontrar este regalo con el código recibido. Escribinos y te ayudamos."
-          : "Este beneficio está " + (info.estado || "no vigente") + ". Escribinos y lo revisamos.";
-        voucherDetail.innerHTML = lineas;
-        return;
-      }
-      voucherSummary.textContent = (beneficiario ? beneficiario + ", este regalo es para vos. " : "Este regalo es para vos. ") + "Así podés aprovecharlo:";
-      voucherDetail.innerHTML = (info.simulado ? '<p><strong>VISTA DE SIMULACIÓN · NO ES UN VOUCHER REAL</strong></p>' : "") + lineas;
-    } catch (_) {
-      voucherSummary.textContent = "No pudimos cargar los detalles del regalo. Tu código queda cargado; escribinos antes de confirmar para revisar el beneficio.";
-      voucherDetail.innerHTML = '<p><strong>Código:</strong> ' + escapeHtml(codigoParam) + "</p>";
-      if (voucherCard) {
-        voucherCard.hidden = false;
-        voucherCard.innerHTML = '<h2>🎁 Tu regalo Terra Natura</h2><p>Estamos teniendo un problema para mostrar el beneficio. Conservamos tu código: <strong>' + escapeHtml(codigoParam) + "</strong>.</p>";
-      }
     }
   }
 
@@ -1181,9 +827,8 @@
     a.setAttribute("href", "./reservar.html");
   });
 
-  if (codigoParam) void mostrarExplicacionVoucher();
   cargarConfig().then(function () {
-    if (autoCotizar && !codigoParam && form && checkIn?.value && checkOut?.value) {
+    if (autoCotizar && form && checkIn?.value && checkOut?.value) {
       void ejecutarCotizacion({});
     }
   });

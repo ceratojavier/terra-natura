@@ -3,14 +3,6 @@
   const params = new URLSearchParams(location.search);
   const preview = params.get("tn-preview") === "1";
   const editorPreview = params.has("tn-editor-preview");
-  let editorContentOverride = null;
-  if (editorPreview && window.parent !== window) {
-    window.addEventListener("message", (event) => {
-      if (event.source !== window.parent || event.data?.type !== "tn-editor-content-preview" || !event.data.content || typeof event.data.content !== "object") return;
-      editorContentOverride = event.data.content;
-      loadContent();
-    });
-  }
   const key = (() => { try { return localStorage.getItem("tn_clave") || ""; } catch { return ""; } })();
   const headers = key ? { "X-Clave": key } : {};
   const mediaUrl = (value) => String(value || "").startsWith("media/cms/") ? `${API}/api/sitio/archivo-media?ruta=${encodeURIComponent(value)}` : value;
@@ -211,22 +203,7 @@
         const response = await fetch(`${API}${endpoint}`, { headers, cache: "no-store" });
         if (response.ok) data = mergeContent(data, await response.json());
       } catch { /* El sitio conserva el contenido público local como respaldo. */ }
-      if (editorPreview && editorContentOverride) data = mergeContent(data, editorContentOverride);
       if (!Object.keys(data).length) return;
-      const presentaciones = new Map();
-      const normalizarRuta = (value) => String(value || "").replace(/^https?:\/\/[^/]+/i, "").split("?")[0].replace(/^\.\//, "").replace(/^\//, "");
-      const [albumAlpina, albumSuite] = await Promise.all(["alpina", "suite"].map((tipo) => fetch(`${API}/api/public/coleccion-consulta/${tipo}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)));
-      [albumAlpina, albumSuite].forEach((album) => (album?.fotos || []).forEach((photo) => { if (photo?.presentacion) presentaciones.set(normalizarRuta(photo.ruta), photo.presentacion); }));
-      const aplicarEncuadre = (element, ruta, esFondo = false) => {
-        const p = presentaciones.get(normalizarRuta(ruta));
-        if (!p || !element) return;
-        const mobile = matchMedia("(max-width: 720px)").matches;
-        const x = Number(mobile ? (p.posicion_celular_x ?? 50) : (p.posicion_pc_x ?? 50));
-        const y = Number(mobile ? (p.posicion_celular_y ?? p.posicion_celular ?? 50) : (p.posicion_pc_y ?? p.posicion_pc ?? 50));
-        const zoom = Math.max(100, Math.min(200, Number(mobile ? (p.zoom_celular ?? 100) : (p.zoom_pc ?? 100))));
-        if (esFondo) { element.style.backgroundPosition = `${x}% ${y}%`; element.style.backgroundSize = zoom > 100 ? `${zoom}% auto` : "cover"; }
-        else { element.style.objectPosition = `${x}% ${y}%`; element.style.transform = `scale(${zoom / 100})`; element.style.transformOrigin = `${x}% ${y}%`; }
-      };
       const seo = data.home?.seo || {};
       const setMeta = (selector, value) => {
         if (typeof value !== "string" || !value.trim()) return;
@@ -303,7 +280,6 @@
             image.alt = typeof photo.alt === "string" ? photo.alt : "Foto de Terra Natura";
             image.loading = index === 0 ? "eager" : "lazy";
             image.decoding = "async";
-            aplicarEncuadre(image, photo.imagen);
             figure.appendChild(image);
             const caption = document.createElement("span");
             caption.textContent = photo.alt || "Ver foto";
@@ -334,7 +310,6 @@
             slide.setAttribute("role", "img");
             slide.setAttribute("aria-label", typeof item.alt === "string" ? item.alt : "Cabañas Alpinas Terra Natura");
             slide.style.backgroundImage = `url("${mediaUrl(item.imagen.trim())}")`;
-            aplicarEncuadre(slide, item.imagen, true);
             fragment.appendChild(slide);
           });
           if (fragment.childNodes.length) {
@@ -362,7 +337,6 @@
             image.alt = unit.nombre;
             image.loading = "lazy";
             image.decoding = "async";
-            aplicarEncuadre(image, unit.foto_portada);
             imageLink.appendChild(image);
             card.appendChild(imageLink);
             const heading = document.createElement("h3");
@@ -472,7 +446,7 @@
           });
         }
       }
-      // Los testimonios se cargan únicamente desde reseñas verificadas por reputacion.js.
+      // Los testimonios ya no salen del CMS: reputacion.js los carga desde las fuentes verificadas.
       const video = document.querySelector("[data-site-hero-video]");
       const videoBackdrop = document.querySelector("[data-site-hero-video-backdrop]");
       if (video) {
