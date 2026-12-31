@@ -175,82 +175,47 @@
       "opiniones_bajada": "Historias de huéspedes publicadas en el sitio de Terra Natura.",
       "opiniones_insignia": "Puntajes actuales de Google y Booking",
       "lugares_titulo": "Lugares y paseos para disfrutar cerca",
-      "lugares_bajada": "Todos los destinos quedan a pocos minutos por la Autovía Punilla, con acceso rápido desde el complejo.",
+      "lugares_bajada": "Desde Terra Natura tenés acceso rápido a la Autovía Punilla para llegar en auto a los paseos y localidades del valle.",
       "lugares": [
         {
-          "id": "rios",
-          "titulo": "Balnearios y Ríos",
-          "tiempo": "A 5 min · por Autovía Punilla",
-          "descripcion": "Playas del Río Cosquín y el Lago San Roque, con acceso rápido por Autovía Punilla.",
+          "id": "barrancas",
+          "titulo": "Balneario Barrancas Bermejas",
+          "tiempo": "Aprox. 2 km · Bialet Massé",
+          "descripcion": "Playas y rincones del Río Cosquín para pasar el día junto al agua.",
           "icono": "pool",
           "foto": "media/atracciones/labios-del-indio-v2.png"
         },
         {
-          "id": "miradores",
-          "titulo": "Paseos y Miradores",
-          "tiempo": "A 8 min · por Autovía Punilla",
-          "descripcion": "Paseos serranos y puntos panorámicos; recorridos cortos desde la Autovía Punilla.",
+          "id": "lago",
+          "titulo": "Lago San Roque y arroyo Las Mojarras",
+          "tiempo": "A 600 m · acceso al lago",
+          "descripcion": "El lago y el arroyo están muy cerca del complejo, con vistas abiertas al valle.",
           "icono": "mountain",
-          "foto": "media/atracciones/plaza-federal-atardecer.jpg"
+          "foto": "media/atracciones/lago-san-roque-atardecer.webp"
         },
         {
-          "id": "gastronomia",
-          "titulo": "Gastronomía Regional",
-          "tiempo": "A 5 min · por Autovía Punilla",
-          "descripcion": "Parrillas, casas de té y sabores regionales en Bialet Massé y localidades cercanas.",
-          "icono": "kitchen",
-          "foto": "media/atracciones/peatonal-carlos-paz-v2.png"
+          "id": "pekos",
+          "titulo": "Peko’s Multiparque",
+          "tiempo": "Aprox. 10 km · 12 min en auto",
+          "descripcion": "Parque de juegos y actividades para compartir en familia, en Villa Santa Cruz del Lago.",
+          "icono": "family",
+          "foto": "media/atracciones/pekos-vuelta.webp"
         },
         {
-          "id": "ciudades",
-          "titulo": "Carlos Paz y Cosquín",
-          "tiempo": "A 15 min · por Autovía Punilla",
-          "descripcion": "Carlos Paz y Cosquín para teatros, paseos y festivales, conectados por Autovía Punilla.",
+          "id": "mallin",
+          "titulo": "Cascada de Mallín · Bialet Massé",
+          "tiempo": "Acceso por Av. Cassaffousth",
+          "descripcion": "Un paseo serrano entre la vegetación y el agua, junto a la Capilla San Cayetano.",
+          "icono": "mountain",
+          "foto": "media/atracciones/tanti-cascada.webp"
+        },
+        {
+          "id": "carlos-paz",
+          "titulo": "Villa Carlos Paz",
+          "tiempo": "Aprox. 19 km · 17 min en auto",
+          "descripcion": "Teatros, costanera, gastronomía y paseos para disfrutar de día o de noche.",
           "icono": "sun",
-          "foto": "media/atracciones/puente-carlos-paz-noche-v2.png"
-        }
-      ]
-    },
-    "unidades_editoriales": {
-      "eyebrow": "Terra Natura · Bialet Massé",
-      "titulo": "Cabañas alpinas y cabañas suites",
-      "lead": "Tres cabañas alpinas y dos suites, con entrada independiente, parque y pileta. Elegí el estilo de estadía que mejor se adapte a tu viaje.",
-      "cards": [
-        {
-          "id": "alpinas",
-          "eyebrow": "Tres unidades · hasta 4 personas",
-          "titulo": "Cabañas Alpinas",
-          "texto": "Dos plantas para disfrutar con espacio: dormitorio matrimonial con aire acondicionado y balcón en planta alta, más living comedor y cocina en planta baja.",
-          "bullets": [
-            "Ideales para parejas",
-            "Capacidad flexible para familias con chicos",
-            "Parrilla y estacionamiento individual"
-          ],
-          "imagen": "media/unidades/alpina-1/01.webp"
-        },
-        {
-          "id": "suite-5",
-          "eyebrow": "Suite 5 · planta alta",
-          "titulo": "Cabaña Suite Planta Alta",
-          "texto": "Un loft íntimo en dúplex, con cama matrimonial, una plaza adicional, aire acondicionado y balcón con vista a las sierras.",
-          "bullets": [
-            "Hasta 3 personas",
-            "Aire frío-calor",
-            "Entrada y pérgola independientes"
-          ],
-          "imagen": "media/unidades/suite-5/01.webp"
-        },
-        {
-          "id": "suite-4",
-          "eyebrow": "Suite 4 · planta baja",
-          "titulo": "Cabaña Suite Planta Baja",
-          "texto": "Un loft práctico y luminoso, con cama matrimonial, una plaza adicional, ventilador de techo y acceso en planta baja.",
-          "bullets": [
-            "Hasta 3 personas",
-            "Sin escaleras para acceder",
-            "Entrada y pérgola independientes"
-          ],
-          "imagen": "media/unidades/suite-4/01.webp"
+          "foto": "media/atracciones/teatros-carlos-paz-v2.png"
         }
       ]
     },
@@ -513,8 +478,6 @@
       "twitter_title": "Cabañas Alpinas Terra Natura · Bialet Massé",
       "twitter_description": "Cinco cabañas con pileta a pasos del lago. Reservá directo con seña online."
     },
-    "video_galeria": "media/hero/hero-vertical-inicial.mp4",
-    "video_guia": "media/hero/hero-vertical-inicial.mp4",
     "propuesta_landing": {
       "hero_subtitle": "Un refugio sereno entre el lago y las sierras de Córdoba.",
       "hero_note": "Una estadía pensada para bajar el ritmo y disfrutar Punilla.",
