@@ -1,0 +1,1 @@
+import{n as e}from"./createLucideIcon-BMrBRcTc-tn20261231.js";import{Dt as t}from"./index-B7pffTlW.js";var n=e();function r({className:e,...r}){return(0,n.jsx)(`div`,{className:t(`animate-pulse rounded-md bg-app-surface-2`,e),...r})}export{r as t};
